@@ -1,0 +1,2442 @@
+<!DOCTYPE html>
+<html lang="de" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Semantris Deutsch Studio — Wort-Assoziations-Arcade &amp; Blocks</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&family=Outfit:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-main: #070b14;
+      --bg-card: rgba(15, 23, 42, 0.78);
+      --bg-card-solid: #0f172a;
+      --bg-input: #050811;
+      --text-primary: #f8fafc;
+      --text-secondary: #94a3b8;
+      --border-color: rgba(148, 163, 184, 0.16);
+      --accent-glow: rgba(250, 204, 21, 0.35);
+      --grid-line: rgba(56, 189, 248, 0.04);
+    }
+
+    html[data-theme="light"] {
+      --bg-main: #f1f5f9;
+      --bg-card: rgba(255, 255, 255, 0.88);
+      --bg-card-solid: #ffffff;
+      --bg-input: #f8fafc;
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --border-color: rgba(15, 23, 42, 0.12);
+      --accent-glow: rgba(245, 158, 11, 0.35);
+      --grid-line: rgba(15, 23, 42, 0.04);
+    }
+
+    body {
+      font-family: 'Outfit', sans-serif;
+      background-color: var(--bg-main);
+      color: var(--text-primary);
+      background-image:
+        linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px),
+        radial-gradient(circle at 12% 10%, rgba(56, 189, 248, 0.12), transparent 36%),
+        radial-gradient(circle at 88% 85%, rgba(168, 85, 247, 0.12), transparent 42%);
+      background-size: 32px 32px, 32px 32px, 100% 100%, 100% 100%;
+      transition: background-color 0.3s ease, color 0.3s ease;
+      overflow-x: hidden;
+    }
+
+    .mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .glass-panel {
+      background: var(--bg-card);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border-color);
+    }
+
+    .solid-panel {
+      background: var(--bg-card-solid);
+      border: 1px solid var(--border-color);
+    }
+
+    .theme-input {
+      background: var(--bg-input);
+      color: var(--text-primary);
+      border-color: var(--border-color);
+    }
+
+    /* Animaciones FLIP y estados de bloques */
+    .word-block {
+      will-change: transform, opacity;
+      transition: box-shadow 0.25s ease, border-color 0.25s ease, background-color 0.25s ease;
+    }
+
+    @keyframes targetPulse {
+      0%, 100% {
+        box-shadow: 0 0 0 2px rgba(250, 204, 21, 0.9), 0 0 24px var(--accent-glow);
+      }
+      50% {
+        box-shadow: 0 0 0 3px rgba(250, 204, 21, 1), 0 0 36px rgba(250, 204, 21, 0.6);
+      }
+    }
+
+    .target-active {
+      animation: targetPulse 1.7s infinite ease-in-out;
+    }
+
+    @keyframes dangerPulse {
+      0%, 100% { opacity: 1; border-color: rgba(244, 63, 94, 0.65); }
+      50% { opacity: 0.55; border-color: rgba(244, 63, 94, 1); }
+    }
+
+    .danger-zone-alert {
+      animation: dangerPulse 0.9s infinite ease-in-out;
+    }
+
+    @keyframes blockPopOut {
+      0% { transform: scale(1); opacity: 1; }
+      35% { transform: scale(1.07); opacity: 1; filter: brightness(1.45); }
+      100% { transform: scale(0.25); opacity: 0; }
+    }
+
+    .anim-destroy {
+      animation: blockPopOut 0.44s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+
+    @keyframes blockDropIn {
+      0% { transform: translateY(-24px) scale(0.94); opacity: 0; }
+      100% { transform: translateY(0) scale(1); opacity: 1; }
+    }
+
+    .anim-enter {
+      animation: blockDropIn 0.36s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    @keyframes screenShake {
+      0%, 100% { transform: translate(0, 0); }
+      20% { transform: translate(-5px, 2px); }
+      40% { transform: translate(5px, -2px); }
+      60% { transform: translate(-4px, -1px); }
+      80% { transform: translate(4px, 2px); }
+    }
+
+    .shake-board {
+      animation: screenShake 0.36s ease-in-out;
+    }
+
+    @keyframes inputReject {
+      0%, 100% { transform: translateX(0); }
+      25%, 75% { transform: translateX(-6px); }
+      50% { transform: translateX(6px); }
+    }
+
+    .shake-input {
+      animation: inputReject 0.32s ease-in-out;
+    }
+
+    /* Custom scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.35); border-radius: 9999px; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between selection:bg-amber-400 selection:text-slate-950">
+
+  <!-- Canvas de Partículas -->
+  <canvas id="particleCanvas" class="fixed inset-0 pointer-events-none z-50"></canvas>
+
+  <!-- PANTALLA DE INICIO / CONFIGURACIÓN -->
+  <div id="startScreen" class="fixed inset-0 z-40 flex items-center justify-center p-4 overflow-y-auto bg-slate-950/85 backdrop-blur-md">
+    <div class="solid-panel rounded-3xl max-w-2xl w-full p-6 sm:p-8 shadow-2xl space-y-6 my-auto relative overflow-hidden">
+      <!-- Decoración superior -->
+      <div class="absolute top-0 inset-x-0 h-1.5 bg-gradient-to-r from-amber-400 via-rose-500 to-cyan-400"></div>
+
+      <div class="flex flex-wrap items-start justify-between gap-4">
+        <div class="flex items-center gap-3.5">
+          <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-400 via-rose-500 to-indigo-600 flex items-center justify-center font-black text-xl text-slate-950 shadow-lg shrink-0">
+            DE
+          </div>
+          <div>
+            <div class="inline-flex items-center gap-2 px-2.5 py-0.5 rounded-full bg-amber-400/15 text-amber-400 text-[11px] font-bold uppercase tracking-wider mb-1">
+              EdTech Language Arcade • +220 Wörter
+            </div>
+            <h1 class="text-2xl sm:text-3xl font-black tracking-tight">
+              SEMANTRIS <span class="text-transparent bg-clip-text bg-gradient-to-r from-amber-400 to-rose-400">DEUTSCH</span>
+            </h1>
+          </div>
+        </div>
+
+        <!-- Selector rápido de tema -->
+        <button onclick="toggleTheme()" class="px-3 py-2 rounded-xl border border-slate-700/60 hover:border-amber-400/60 text-xs font-bold flex items-center gap-1.5 transition" title="Cambiar tema visual">
+          <span id="startThemeIcon">☀️</span> <span id="startThemeLabel">Modo Estudio</span>
+        </button>
+      </div>
+
+      <p class="text-sm text-[var(--text-secondary)] leading-relaxed">
+        Entrena tu vocabulario y pensamiento asociativo en alemán. Escribe sinónimos, antónimos, verbos relacionados o palabras compuestas (<em>Komposita</em>) para despejar los bloques antes de que llenen el tablero.
+      </p>
+
+      <!-- Selectores de Configuración -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <!-- 1. Modo de Juego -->
+        <div class="space-y-2">
+          <label class="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">1. Spielmodus (Modo de juego)</label>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" id="cfgModeArcade" onclick="selectStartOption('gameMode', 'arcade')" class="p-3 rounded-2xl border-2 border-amber-400 bg-amber-400/15 text-left transition">
+              <div class="font-extrabold text-sm flex items-center gap-1.5">⚡ Arcade</div>
+              <div class="text-[11px] text-[var(--text-secondary)] mt-0.5 leading-snug">Lleva el bloque <span class="text-amber-400 font-bold">➔ ZIEL</span> al Top 1–2.</div>
+            </button>
+            <button type="button" id="cfgModeBlocks" onclick="selectStartOption('gameMode', 'blocks')" class="p-3 rounded-2xl border-2 border-slate-700/50 hover:border-slate-500 text-left transition">
+              <div class="font-extrabold text-sm flex items-center gap-1.5">🧱 Blocks</div>
+              <div class="text-[11px] text-[var(--text-secondary)] mt-0.5 leading-snug">Tetris semántico por grupos de color.</div>
+            </button>
+          </div>
+        </div>
+
+        <!-- 2. Nivel MCER -->
+        <div class="space-y-2">
+          <label class="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">2. Sprachniveau (Nivel CEFR)</label>
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" id="cfgLevelA" onclick="selectStartOption('level', 'A')" class="p-2.5 rounded-2xl border-2 border-amber-400 bg-amber-400/15 text-center transition">
+              <div class="font-extrabold text-sm">A1–A2</div>
+              <div class="text-[10px] text-[var(--text-secondary)]">Básico</div>
+            </button>
+            <button type="button" id="cfgLevelB" onclick="selectStartOption('level', 'B')" class="p-2.5 rounded-2xl border-2 border-slate-700/50 hover:border-slate-500 text-center transition">
+              <div class="font-extrabold text-sm">B1–B2</div>
+              <div class="text-[10px] text-[var(--text-secondary)]">Intermedio</div>
+            </button>
+            <button type="button" id="cfgLevelALL" onclick="selectStartOption('level', 'ALL')" class="p-2.5 rounded-2xl border-2 border-slate-700/50 hover:border-slate-500 text-center transition">
+              <div class="font-extrabold text-sm">Todos</div>
+              <div class="text-[10px] text-[var(--text-secondary)]">A1–B2</div>
+            </button>
+          </div>
+        </div>
+
+        <!-- 3. Ritmo -->
+        <div class="space-y-2">
+          <label class="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">3. Spieltempo (Ritmo)</label>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" id="cfgPaceTimed" onclick="selectStartOption('pace', 'timed')" class="p-2.5 rounded-2xl border-2 border-indigo-400 bg-indigo-500/15 text-center transition">
+              <div class="font-bold text-xs sm:text-sm">⏱ Con tiempo</div>
+            </button>
+            <button type="button" id="cfgPaceZen" onclick="selectStartOption('pace', 'zen')" class="p-2.5 rounded-2xl border-2 border-slate-700/50 hover:border-slate-500 text-center transition">
+              <div class="font-bold text-xs sm:text-sm">🧘 Sin prisa</div>
+            </button>
+          </div>
+        </div>
+
+        <!-- 4. Audio y Pronunciación -->
+        <div class="space-y-2">
+          <label class="text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">4. Audio &amp; Aussprache (TTS)</label>
+          <button type="button" id="cfgAudioBtn" onclick="toggleSound()" class="w-full p-2.5 rounded-2xl border-2 border-emerald-400/60 bg-emerald-500/10 font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition">
+            <span id="cfgAudioIcon">🔊</span> <span id="cfgAudioText">Efectos + Voz alemana (de-DE) Activos</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Récords guardados -->
+      <div class="flex items-center justify-between px-4 py-2.5 rounded-2xl bg-slate-800/40 border border-slate-700/40 text-xs">
+        <span class="text-[var(--text-secondary)] font-medium">🏆 Mejor récord guardado:</span>
+        <div class="mono font-extrabold flex gap-4">
+          <span>Arcade: <strong id="startBestArcade" class="text-amber-400">0</strong></span>
+          <span>Blocks: <strong id="startBestBlocks" class="text-cyan-400">0</strong></span>
+        </div>
+      </div>
+
+      <button onclick="startNewSession()" class="w-full py-4 rounded-2xl bg-gradient-to-r from-amber-400 via-amber-500 to-orange-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 font-black text-base sm:text-lg shadow-xl shadow-amber-500/20 active:scale-[0.99] transition">
+        🚀 Spiel starten (Comenzar partida)
+      </button>
+    </div>
+  </div>
+
+  <!-- BARRA SUPERIOR (HUD) -->
+  <header class="w-full border-b border-[var(--border-color)] glass-panel sticky top-0 z-30">
+    <div class="max-w-6xl mx-auto px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+      <!-- Marca y Modo Activo -->
+      <div class="flex items-center gap-2.5">
+        <button onclick="returnToMenu()" class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-400 via-rose-500 to-indigo-600 flex items-center justify-center font-black text-slate-950 shadow hover:scale-105 transition" title="Volver al menú principal">
+          DE
+        </button>
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="font-black text-sm sm:text-base tracking-tight">SEMANTRIS <span class="text-amber-400">DEUTSCH</span></span>
+            <span id="hudModePill" class="px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase bg-indigo-500/20 text-indigo-300 border border-indigo-400/30">ARCADE</span>
+            <span id="hudLevelPill" class="px-2 py-0.5 rounded-md text-[10px] font-extrabold uppercase bg-amber-400/20 text-amber-300 border border-amber-400/30">A1–A2</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Controles rápidos -->
+      <div class="flex items-center gap-1.5 sm:gap-2 text-xs">
+        <button onclick="toggleTheme()" class="p-2 rounded-xl border border-[var(--border-color)] hover:border-amber-400/50 transition" title="Cambiar tema (Neón / Estudio)">
+          <span id="hudThemeIcon">☀️</span>
+        </button>
+        <button onclick="toggleSound()" class="p-2 rounded-xl border border-[var(--border-color)] hover:border-amber-400/50 transition" title="Silenciar / Activar sonido">
+          <span id="hudSoundIcon">🔊</span>
+        </button>
+        <button onclick="openGlossaryModal()" class="px-2.5 py-1.5 rounded-xl border border-[var(--border-color)] hover:border-cyan-400/50 font-bold flex items-center gap-1 transition" title="Abrir cuaderno de vocabulario">
+          <span>📚</span> <span class="hidden sm:inline">Vokabelheft</span>
+        </button>
+        <button onclick="togglePause()" class="px-2.5 py-1.5 rounded-xl border border-[var(--border-color)] hover:border-amber-400/50 font-bold transition">
+          ⏸ <span class="hidden sm:inline">Pausa</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- CONTENIDO PRINCIPAL -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-3 sm:px-5 py-3 sm:py-5 grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+
+    <!-- COLUMNA IZQUIERDA: Estadísticas + Radar Semántico (4 cols) -->
+    <aside class="lg:col-span-5 flex flex-col gap-3 order-2 lg:order-1">
+
+      <!-- Panel de Métricas en Tiempo Real -->
+      <div class="glass-panel rounded-3xl p-4 shadow-xl">
+        <div class="grid grid-cols-4 gap-2 text-center">
+          <div class="rounded-2xl p-2 bg-slate-950/30 border border-[var(--border-color)]">
+            <div class="text-[10px] uppercase tracking-wider text-[var(--text-secondary)] font-bold">Punkte</div>
+            <div id="statScore" class="mono text-base sm:text-xl font-black mt-0.5">0</div>
+          </div>
+          <div class="rounded-2xl p-2 bg-slate-950/30 border border-[var(--border-color)]">
+            <div class="text-[10px] uppercase tracking-wider text-[var(--text-secondary)] font-bold">Rekord</div>
+            <div id="statBest" class="mono text-base sm:text-xl font-black text-cyan-400 mt-0.5">0</div>
+          </div>
+          <div class="rounded-2xl p-2 bg-slate-950/30 border border-[var(--border-color)]">
+            <div class="text-[10px] uppercase tracking-wider text-[var(--text-secondary)] font-bold">Combo</div>
+            <div id="statCombo" class="mono text-base sm:text-xl font-black text-amber-400 mt-0.5">x1</div>
+          </div>
+          <div class="rounded-2xl p-2 bg-slate-950/30 border border-[var(--border-color)]">
+            <div class="text-[10px] uppercase tracking-wider text-[var(--text-secondary)] font-bold">Tempo</div>
+            <div id="statSpeed" class="mono text-base sm:text-xl font-black text-emerald-400 mt-0.5">Nv.1</div>
+          </div>
+        </div>
+
+        <!-- Barra de Peligro de Altura -->
+        <div class="mt-3.5">
+          <div class="flex justify-between text-xs mb-1">
+            <span class="text-[var(--text-secondary)] font-semibold" id="dangerLabelText">Altura de pila (Límite: 10)</span>
+            <span id="dangerCountText" class="mono font-bold">6 / 10</span>
+          </div>
+          <div class="w-full h-2.5 bg-slate-950/50 rounded-full overflow-hidden border border-[var(--border-color)]">
+            <div id="dangerProgressBar" class="h-full bg-gradient-to-r from-emerald-400 via-amber-400 to-rose-500 transition-all duration-300" style="width: 60%"></div>
+          </div>
+        </div>
+
+        <!-- Temporizador de turno -->
+        <div id="turnTimerWrapper" class="mt-3">
+          <div class="flex justify-between text-xs mb-1">
+            <span class="text-[var(--text-secondary)] font-semibold">Siguiente oleada</span>
+            <span id="turnTimerLabel" class="mono font-bold text-indigo-400">14.0s</span>
+          </div>
+          <div class="w-full h-1.5 bg-slate-950/50 rounded-full overflow-hidden">
+            <div id="turnTimerBar" class="h-full bg-gradient-to-r from-indigo-400 to-cyan-400 transition-all duration-75 linear" style="width: 100%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RADAR SEMÁNTICO / ANALIZADOR DE CONEXIÓN -->
+      <div class="glass-panel rounded-3xl p-4 shadow-xl space-y-3">
+        <div class="flex items-center justify-between">
+          <div class="flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-cyan-400 animate-ping"></span>
+            <h2 class="text-xs font-black uppercase tracking-wider text-cyan-400">Radar Semántico • Analizador</h2>
+          </div>
+          <span id="radarBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-md bg-slate-800/70 text-slate-300">En espera</span>
+        </div>
+
+        <div id="radarContent" class="p-3 rounded-2xl bg-slate-950/35 border border-[var(--border-color)] space-y-2.5 text-xs">
+          <div class="text-[var(--text-secondary)] leading-relaxed">
+            Escribe una asociación en alemán para analizar la relación lingüística (<em>Kompositum</em>, sinónimo, antónimo o campo semántico).
+          </div>
+        </div>
+      </div>
+
+      <!-- ASISTENTE DE PISTAS Y PRONUNCIACIÓN -->
+      <div class="glass-panel rounded-3xl p-4 shadow-xl space-y-2.5">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <h3 class="text-xs font-extrabold uppercase tracking-wider">Herramientas de Estudio</h3>
+            <p class="text-[11px] text-[var(--text-secondary)]">Escucha la palabra objetivo o pide una pista.</p>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button onclick="speakTargetWord(1.0)" class="px-2.5 py-2 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 border border-cyan-400/40 text-cyan-300 text-xs font-bold transition" title="Escuchar pronunciación en alemán">
+              🔊 Escuchar
+            </button>
+            <button onclick="speakTargetWord(0.65)" class="px-2 py-2 rounded-xl bg-slate-800/60 hover:bg-slate-700/60 border border-[var(--border-color)] text-xs font-bold transition" title="Escuchar lento (0.65x)">
+              🐢
+            </button>
+            <button onclick="revealSmartHint()" class="px-3 py-2 rounded-xl bg-amber-400/15 hover:bg-amber-400/25 border border-amber-400/40 text-amber-300 text-xs font-bold transition">
+              💡 Pista
+            </button>
+          </div>
+        </div>
+        <div id="smartHintBox" class="hidden p-3 rounded-2xl bg-amber-400/10 border border-amber-400/30 text-xs space-y-1"></div>
+      </div>
+    </aside>
+
+    <!-- COLUMNA DERECHA: TABLERO DE JUEGO (ARCADE O BLOCKS) (7 cols) -->
+    <section class="lg:col-span-7 flex flex-col items-center order-1 lg:order-2 w-full">
+      <div id="gameBoardCard" class="w-full max-w-xl glass-panel rounded-3xl p-3.5 sm:p-5 shadow-2xl flex flex-col">
+
+        <!-- Cabecera del tablero -->
+        <div id="dangerLineBanner" class="flex items-center justify-between text-[11px] uppercase tracking-wider font-extrabold text-rose-400 pb-2.5 mb-2.5 border-b-2 border-dashed border-rose-500/40">
+          <span id="boardHeaderLeft">⚠ Gefahrenlinie • Máximo 10 bloques</span>
+          <span id="boardHeaderRight" class="text-[var(--text-secondary)] font-semibold">14 Wortfelder</span>
+        </div>
+
+        <!-- CONTENEDOR MODO ARCADE -->
+        <div id="arcadeContainer" class="w-full min-h-[435px] sm:min-h-[465px] flex flex-col justify-end gap-1.5 relative py-1">
+          <!-- Bloques Arcade -->
+        </div>
+
+        <!-- CONTENEDOR MODO BLOCKS (TETRIS SEMÁNTICO 5x8) -->
+        <div id="blocksContainer" class="hidden w-full min-h-[435px] sm:min-h-[465px] flex flex-col justify-end">
+          <div id="blocksGrid" class="grid grid-cols-5 gap-1.5 w-full">
+            <!-- Celdas 8 filas x 5 columnas -->
+          </div>
+        </div>
+
+        <!-- Banner de Feedback inmediato -->
+        <div id="feedbackStrip" class="min-h-[30px] mt-2.5 flex items-center justify-center text-xs font-bold text-center px-3 py-1 rounded-xl bg-slate-950/30 border border-[var(--border-color)]">
+          <span class="text-[var(--text-secondary)]">Escribe una palabra asociada en alemán y pulsa Enter ↵</span>
+        </div>
+
+        <!-- Entrada de texto + Teclado Umlaute -->
+        <form id="clueForm" onsubmit="onSubmitClue(event)" class="mt-2.5 space-y-2">
+          <div class="flex gap-2">
+            <input
+              id="clueInput"
+              type="text"
+              autocomplete="off"
+              autocorrect="off"
+              spellcheck="false"
+              placeholder="Assoziation eingeben (z.B. fahren, kalt, Tier, Krankenhaus)..."
+              class="flex-1 theme-input border-2 rounded-2xl px-4 py-3 text-sm sm:text-base font-bold focus:border-amber-400 outline-none transition shadow-inner"
+            />
+            <button
+              type="submit"
+              class="px-5 py-3 rounded-2xl bg-gradient-to-r from-amber-400 to-amber-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 font-black text-sm sm:text-base shadow-lg shadow-amber-500/20 active:scale-95 transition shrink-0"
+            >
+              Senden ↵
+            </button>
+          </div>
+
+          <div class="flex items-center justify-between text-[11px] text-[var(--text-secondary)] px-1">
+            <span>Tip: También puedes escribir <code class="mono font-bold">ae, oe, ue, ss</code></span>
+            <div class="flex items-center gap-1">
+              <button type="button" onclick="insertChar('ä')" class="px-2.5 py-1 rounded-lg bg-slate-800/70 hover:bg-amber-400 hover:text-slate-950 text-slate-200 font-bold transition">ä</button>
+              <button type="button" onclick="insertChar('ö')" class="px-2.5 py-1 rounded-lg bg-slate-800/70 hover:bg-amber-400 hover:text-slate-950 text-slate-200 font-bold transition">ö</button>
+              <button type="button" onclick="insertChar('ü')" class="px-2.5 py-1 rounded-lg bg-slate-800/70 hover:bg-amber-400 hover:text-slate-950 text-slate-200 font-bold transition">ü</button>
+              <button type="button" onclick="insertChar('ß')" class="px-2.5 py-1 rounded-lg bg-slate-800/70 hover:bg-amber-400 hover:text-slate-950 text-slate-200 font-bold transition">ß</button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL DE PAUSA -->
+  <div id="pauseModal" class="hidden fixed inset-0 bg-slate-950/85 backdrop-blur-md z-40 flex items-center justify-center p-4">
+    <div class="solid-panel rounded-3xl max-w-sm w-full p-6 text-center shadow-2xl space-y-4">
+      <div class="text-4xl">⏸️</div>
+      <h2 class="text-xl font-black">Spiel pausiert</h2>
+      <p class="text-xs text-[var(--text-secondary)]">El tiempo está detenido. Puedes revisar tu cuaderno de vocabulario o cambiar de modo.</p>
+      <div class="flex flex-col gap-2 pt-2">
+        <button onclick="togglePause()" class="w-full py-3 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black transition">
+          ▶ Weiterspielen
+        </button>
+        <button onclick="openGlossaryModal()" class="w-full py-2.5 rounded-2xl bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 font-bold text-sm transition">
+          📚 Ver Cuaderno de Vocabulario
+        </button>
+        <button onclick="returnToMenu()" class="w-full py-2.5 rounded-2xl bg-slate-800/80 hover:bg-slate-700 text-slate-200 font-semibold text-sm transition">
+          🏠 Menú Principal
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL CUADERNO DE VOCABULARIO / GLOSARIO INTERACTIVO -->
+  <div id="glossaryModal" class="hidden fixed inset-0 bg-slate-950/90 backdrop-blur-md z-50 flex items-center justify-center p-4 overflow-y-auto">
+    <div class="solid-panel rounded-3xl max-w-2xl w-full p-6 shadow-2xl space-y-4 my-auto">
+      <div class="flex items-center justify-between border-b border-[var(--border-color)] pb-3">
+        <div>
+          <h2 class="text-lg sm:text-xl font-black flex items-center gap-2">
+            <span>📚</span> Vokabelheft • Cuaderno de Repaso
+          </h2>
+          <p class="text-xs text-[var(--text-secondary)]">Haz clic en el altavoz para escuchar la pronunciación en alemán (de-DE).</p>
+        </div>
+        <button onclick="closeGlossaryModal()" class="w-8 h-8 rounded-xl bg-slate-800/70 hover:bg-rose-500/30 font-bold transition">✕</button>
+      </div>
+
+      <!-- Filtros y Exportar -->
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex gap-1.5 text-xs">
+          <button id="glossFilterAll" onclick="renderGlossaryList('ALL')" class="px-3 py-1.5 rounded-xl bg-amber-400 text-slate-950 font-bold">Todas</button>
+          <button id="glossFilterHit" onclick="renderGlossaryList('HIT')" class="px-3 py-1.5 rounded-xl bg-slate-800/70 text-emerald-300 font-bold">✅ Acertadas</button>
+          <button id="glossFilterMiss" onclick="renderGlossaryList('MISS')" class="px-3 py-1.5 rounded-xl bg-slate-800/70 text-rose-300 font-bold">❌ Falladas / Activas</button>
+        </div>
+        <div class="flex gap-1.5 text-xs">
+          <button onclick="copyGlossaryToClipboard()" class="px-3 py-1.5 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-400/40 text-indigo-300 font-bold transition">
+            📋 Copiar lista
+          </button>
+          <button onclick="downloadGlossaryTxt()" class="px-3 py-1.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/40 text-cyan-300 font-bold transition">
+            ⬇ Descargar .TXT
+          </button>
+        </div>
+      </div>
+
+      <div id="copyToast" class="hidden text-center text-xs font-bold text-emerald-400 py-1 bg-emerald-500/10 rounded-xl">
+        ✓ Vocabulario copiado al portapapeles
+      </div>
+
+      <!-- Lista de entradas -->
+      <div id="glossaryItemsContainer" class="max-h-72 overflow-y-auto space-y-2 pr-1"></div>
+
+      <div class="pt-2 flex justify-end">
+        <button onclick="closeGlossaryModal()" class="px-6 py-2.5 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-extrabold text-sm transition">
+          Cerrar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DE FIN DE PARTIDA (GAME OVER) -->
+  <div id="gameOverModal" class="hidden fixed inset-0 bg-slate-950/90 backdrop-blur-md z-40 flex items-center justify-center p-4 overflow-y-auto">
+    <div class="solid-panel rounded-3xl max-w-xl w-full p-6 shadow-2xl space-y-5 my-auto">
+      <div class="text-center space-y-1">
+        <span class="inline-block px-3 py-1 rounded-full bg-rose-500/20 text-rose-400 text-xs font-extrabold uppercase tracking-wider">
+          Spiel vorbei • Tablero lleno
+        </span>
+        <h2 class="text-2xl font-black pt-1">¡Buena sesión de alemán!</h2>
+        <p class="text-xs text-[var(--text-secondary)]">Aquí tienes tus resultados y el glosario de la partida.</p>
+      </div>
+
+      <div class="grid grid-cols-3 gap-2.5 text-center bg-slate-950/40 p-3.5 rounded-2xl border border-[var(--border-color)]">
+        <div>
+          <div class="text-[11px] text-[var(--text-secondary)] font-semibold">Puntuación</div>
+          <div id="endScore" class="mono text-xl font-black">0</div>
+        </div>
+        <div>
+          <div class="text-[11px] text-[var(--text-secondary)] font-semibold">Bloques resueltos</div>
+          <div id="endCleared" class="mono text-xl font-black text-emerald-400">0</div>
+        </div>
+        <div>
+          <div class="text-[11px] text-[var(--text-secondary)] font-semibold">Mejor Combo</div>
+          <div id="endMaxCombo" class="mono text-xl font-black text-amber-400">x1</div>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap gap-2 justify-center">
+        <button onclick="openGlossaryModal()" class="px-4 py-2.5 rounded-2xl bg-cyan-500/20 hover:bg-cyan-500/30 border border-cyan-400/40 text-cyan-300 font-bold text-xs transition">
+          📚 Abrir Cuaderno Completo y Audio
+        </button>
+        <button onclick="downloadGlossaryTxt()" class="px-4 py-2.5 rounded-2xl bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-400/40 text-indigo-300 font-bold text-xs transition">
+          ⬇ Exportar Vocabulario (.TXT)
+        </button>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2.5 pt-1">
+        <button onclick="returnToMenu()" class="py-3.5 rounded-2xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-sm transition">
+          ⚙ Cambiar Modo / Nivel
+        </button>
+        <button onclick="startNewSession()" class="py-3.5 rounded-2xl bg-gradient-to-r from-amber-400 to-orange-500 hover:from-amber-300 hover:to-amber-400 text-slate-950 font-black text-sm shadow-lg transition">
+          🔄 Jugar de nuevo
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * ============================================================================
+     * 1. DEFINICIÓN DE LOS 14 CAMPOS SEMÁNTICOS (WORTFELDER)
+     * ============================================================================
+     */
+    const WORTFELDER = {
+      'Essen & Trinken': {
+        label: 'Essen & Trinken (Comida y bebida)',
+        short: 'Essen',
+        bg: 'bg-rose-500/20',
+        border: 'border-rose-400/50',
+        pill: 'bg-rose-500/25 text-rose-300',
+        hex: '#fb7185',
+        keywords: ['essen', 'trinken', 'hunger', 'durst', 'lecker', 'kochen', 'küche', 'restaurant', 'mahlzeit', 'frühstück', 'mittagessen', 'abendessen', 'süß', 'salzig', 'obst', 'gemüse', 'getränk', 'geschmack']
+      },
+      'Reisen & Verkehr': {
+        label: 'Reisen & Verkehr (Viajes y transporte)',
+        short: 'Reisen',
+        bg: 'bg-sky-500/20',
+        border: 'border-sky-400/50',
+        pill: 'bg-sky-500/25 text-sky-300',
+        hex: '#38bdf8',
+        keywords: ['reisen', 'fahren', 'fliegen', 'verkehr', 'urlaub', 'ticket', 'fahrkarte', 'gleis', 'abfahrt', 'ankunft', 'unterwegs', 'straße', 'weg', 'ausland', 'koffer', 'passagier', 'verspätung']
+      },
+      'Arbeit & Beruf': {
+        label: 'Arbeit & Beruf (Trabajo y profesión)',
+        short: 'Beruf',
+        bg: 'bg-indigo-500/20',
+        border: 'border-indigo-400/50',
+        pill: 'bg-indigo-500/25 text-indigo-300',
+        hex: '#818cf8',
+        keywords: ['arbeit', 'arbeiten', 'beruf', 'büro', 'gehalt', 'geld', 'chef', 'kollege', 'firma', 'karriere', 'job', 'bewerbung', 'verdienen', 'projekt', 'termin', 'steuer']
+      },
+      'Gesundheit & Körper': {
+        label: 'Gesundheit & Körper (Salud y cuerpo)',
+        short: 'Gesundheit',
+        bg: 'bg-teal-500/20',
+        border: 'border-teal-400/50',
+        pill: 'bg-teal-500/25 text-teal-300',
+        hex: '#2dd4bf',
+        keywords: ['körper', 'gesundheit', 'gesund', 'krank', 'arzt', 'medizin', 'schmerz', 'weh', 'sport', 'fit', 'heilen', 'pflege', 'apotheke', 'krankenhaus', 'fieber']
+      },
+      'Natur & Wetter': {
+        label: 'Natur & Wetter (Naturaleza y clima)',
+        short: 'Natur',
+        bg: 'bg-emerald-500/20',
+        border: 'border-emerald-400/50',
+        pill: 'bg-emerald-500/25 text-emerald-300',
+        hex: '#34d399',
+        keywords: ['natur', 'tier', 'pflanze', 'grün', 'wetter', 'klima', 'temperatur', 'wald', 'wasser', 'berg', 'meer', 'sonne', 'regen', 'wind', 'schnee', 'himmel']
+      },
+      'Stadt & Wohnen': {
+        label: 'Stadt & Wohnen (Ciudad y vivienda)',
+        short: 'Wohnen',
+        bg: 'bg-violet-500/20',
+        border: 'border-violet-400/50',
+        pill: 'bg-violet-500/25 text-violet-300',
+        hex: '#a78bfa',
+        keywords: ['stadt', 'wohnen', 'haus', 'wohnung', 'gebäude', 'zentrum', 'straße', 'platz', 'miete', 'zimmer', 'möbel', 'nachbar', 'ort', 'dorf', 'umzug']
+      },
+      'Gefühle & Charakter': {
+        label: 'Gefühle & Charakter (Emociones y carácter)',
+        short: 'Gefühle',
+        bg: 'bg-fuchsia-500/20',
+        border: 'border-fuchsia-400/50',
+        pill: 'bg-fuchsia-500/25 text-fuchsia-300',
+        hex: '#e879f9',
+        keywords: ['gefühl', 'emotion', 'herz', 'stimmung', 'charakter', 'fühlen', 'lachen', 'weinen', 'glücklich', 'traurig', 'angst', 'mut', 'freude', 'ärger']
+      },
+      'Freizeit & Kultur': {
+        label: 'Freizeit & Kultur (Ocio y cultura)',
+        short: 'Kultur',
+        bg: 'bg-pink-500/20',
+        border: 'border-pink-400/50',
+        pill: 'bg-pink-500/25 text-pink-300',
+        hex: '#f472b6',
+        keywords: ['freizeit', 'kultur', 'musik', 'film', 'kino', 'theater', 'kunst', 'buch', 'lesen', 'spielen', 'hobby', 'konzert', 'museum', 'tanzen', 'sport']
+      },
+      'Technik & Medien': {
+        label: 'Technik & Medien (Tecnología y medios)',
+        short: 'Technik',
+        bg: 'bg-blue-500/20',
+        border: 'border-blue-400/50',
+        pill: 'bg-blue-500/25 text-blue-300',
+        hex: '#60a5fa',
+        keywords: ['technik', 'internet', 'digital', 'computer', 'strom', 'gerät', 'bildschirm', 'online', 'nachricht', 'medien', 'daten', 'software', 'handy', 'app']
+      },
+      'Kleidung & Einkaufen': {
+        label: 'Kleidung & Einkaufen (Ropa y compras)',
+        short: 'Einkaufen',
+        bg: 'bg-orange-500/20',
+        border: 'border-orange-400/50',
+        pill: 'bg-orange-500/25 text-orange-300',
+        hex: '#fb923c',
+        keywords: ['kleidung', 'anziehen', 'tragen', 'kaufen', 'geschäft', 'laden', 'preis', 'teuer', 'billig', 'mode', 'größe', 'bezahlen', 'kasse', 'rabatt']
+      },
+      'Schule & Studium': {
+        label: 'Schule & Studium (Escuela y estudios)',
+        short: 'Studium',
+        bg: 'bg-cyan-500/20',
+        border: 'border-cyan-400/50',
+        pill: 'bg-cyan-500/25 text-cyan-300',
+        hex: '#22d3ee',
+        keywords: ['schule', 'studium', 'studieren', 'lernen', 'lehrer', 'schüler', 'student', 'universität', 'prüfung', 'wissen', 'unterricht', 'klasse', 'note']
+      },
+      'Zeit & Alltag': {
+        label: 'Zeit & Alltag (Tiempo y rutina)',
+        short: 'Alltag',
+        bg: 'bg-amber-500/20',
+        border: 'border-amber-400/50',
+        pill: 'bg-amber-500/25 text-amber-300',
+        hex: '#fbbf24',
+        keywords: ['zeit', 'alltag', 'tag', 'nacht', 'stunde', 'uhr', 'heute', 'morgen', 'gestern', 'früh', 'spät', 'pünktlich', 'woche', 'monat', 'jahr', 'kalender']
+      },
+      'Familie & Beziehungen': {
+        label: 'Familie & Beziehungen (Familia y relaciones)',
+        short: 'Familie',
+        bg: 'bg-red-500/20',
+        border: 'border-red-400/50',
+        pill: 'bg-red-500/25 text-red-300',
+        hex: '#f87171',
+        keywords: ['familie', 'beziehung', 'eltern', 'kind', 'mutter', 'vater', 'freund', 'liebe', 'heiraten', 'hochzeit', 'verwandt', 'partner', 'ehe', 'bruder', 'schwester']
+      },
+      'Umwelt & Gesellschaft': {
+        label: 'Umwelt & Gesellschaft (Medioambiente y sociedad)',
+        short: 'Gesellschaft',
+        bg: 'bg-lime-500/20',
+        border: 'border-lime-400/50',
+        pill: 'bg-lime-500/25 text-lime-300',
+        hex: '#a3e635',
+        keywords: ['umwelt', 'gesellschaft', 'politik', 'nachhaltig', 'müll', 'energie', 'staat', 'gesetz', 'bürger', 'welt', 'zukunft', 'klima', 'recycling', 'recht']
+      }
+    };
+
+    /**
+     * ============================================================================
+     * 2. BASE DE DATOS LÉXICA PEDAGÓGICA (+225 PALABRAS EN 14 WORTFELDER)
+     * Cada entrada incluye: word, base, level ('A'|'B'), field, es, assoc, antonyms
+     * ============================================================================
+     */
+    const VOCAB_DB = [
+      // 1. ESSEN & TRINKEN (18)
+      { word: 'der Apfel', base: 'apfel', level: 'A', field: 'Essen & Trinken', es: 'la manzana', assoc: ['obst', 'frucht', 'rot', 'grün', 'baum', 'saft', 'apfelsaft', 'gesund', 'essen', 'süß', 'birne', 'banane', 'vitamine'], antonyms: [] },
+      { word: 'das Brot', base: 'brot', level: 'A', field: 'Essen & Trinken', es: 'el pan', assoc: ['bäcker', 'bäckerei', 'brötchen', 'butter', 'käse', 'frühstück', 'mehl', 'backen', 'scheibe', 'essen', 'wurst', 'marmelade'], antonyms: [] },
+      { word: 'der Kaffee', base: 'kaffee', level: 'A', field: 'Essen & Trinken', es: 'el café', assoc: ['trinken', 'tasse', 'morgen', 'frühstück', 'milch', 'zucker', 'tee', 'wach', 'koffein', 'café', 'schwarz', 'heiß'], antonyms: [] },
+      { word: 'das Wasser', base: 'wasser', level: 'A', field: 'Essen & Trinken', es: 'el agua', assoc: ['trinken', 'durst', 'glas', 'flasche', 'meer', 'fluss', 'schwimmen', 'nass', 'mineralwasser', 'saft', 'kalt', 'klar'], antonyms: ['feuer', 'trocken'] },
+      { word: 'die Milch', base: 'milch', level: 'A', field: 'Essen & Trinken', es: 'la leche', assoc: ['kuh', 'weiß', 'trinken', 'käse', 'butter', 'joghurt', 'frühstück', 'kaffee', 'kühlschrank', 'glas', 'bauernhof'], antonyms: [] },
+      { word: 'das Restaurant', base: 'restaurant', level: 'A', field: 'Essen & Trinken', es: 'el restaurante', assoc: ['essen', 'kellner', 'speisekarte', 'tisch', 'bezahlen', 'trinkgeld', 'bestellen', 'koch', 'küche', 'abendessen', 'gast'], antonyms: [] },
+      { word: 'kochen', base: 'kochen', level: 'A', field: 'Essen & Trinken', es: 'cocinar', assoc: ['küche', 'koch', 'topf', 'pfanne', 'essen', 'rezept', 'herd', 'heiß', 'suppe', 'gemüse', 'salz', 'zubereiten'], antonyms: ['roh'] },
+      { word: 'der Kuchen', base: 'kuchen', level: 'A', field: 'Essen & Trinken', es: 'el pastel / tarta', assoc: ['süß', 'backen', 'geburtstag', 'torte', 'schokolade', 'kaffee', 'zucker', 'bäckerei', 'café', 'nachtisch', 'sahne'], antonyms: ['salzig'] },
+      { word: 'das Gemüse', base: 'gemüse', level: 'A', field: 'Essen & Trinken', es: 'la verdura', assoc: ['gesund', 'tomate', 'kartoffel', 'karotte', 'salat', 'obst', 'grün', 'kochen', 'suppe', 'garten', 'vegetarisch'], antonyms: ['fleisch'] },
+      { word: 'der Hunger', base: 'hunger', level: 'A', field: 'Essen & Trinken', es: 'el hambre', assoc: ['essen', 'durst', 'magen', 'bauch', 'mittagessen', 'frühstück', 'brot', 'appetit', 'kochen'], antonyms: ['satt'] },
+      { word: 'das Frühstück', base: 'frühstück', level: 'A', field: 'Essen & Trinken', es: 'el desayuno', assoc: ['morgen', 'kaffee', 'brot', 'brötchen', 'marmelade', 'ei', 'käse', 'essen', 'milch', 'orangensaft'], antonyms: ['abendessen'] },
+      { word: 'der Käse', base: 'käse', level: 'A', field: 'Essen & Trinken', es: 'el queso', assoc: ['milch', 'brot', 'gelb', 'kühlschrank', 'frühstück', 'pizza', 'kuh', 'maus', 'butter', 'essen'], antonyms: [] },
+      { word: 'die Suppe', base: 'suppe', level: 'A', field: 'Essen & Trinken', es: 'la sopa', assoc: ['löffel', 'heiß', 'teller', 'kochen', 'gemüse', 'winter', 'krank', 'vorspeise', 'essen'], antonyms: [] },
+      { word: 'süß', base: 'süß', level: 'A', field: 'Essen & Trinken', es: 'dulce / tierno', assoc: ['zucker', 'schokolade', 'kuchen', 'honig', 'bonbon', 'obst', 'nachtisch', 'eis', 'niedlich'], antonyms: ['sauer', 'salzig', 'bitter'] },
+      { word: 'die Ernährung', base: 'ernährung', level: 'B', field: 'Essen & Trinken', es: 'la alimentación / nutrición', assoc: ['gesund', 'essen', 'vitamine', 'diät', 'nahrung', 'körper', 'vegetarisch', 'vegan', 'kalorien', 'lebensmittel'], antonyms: [] },
+      { word: 'das Rezept', base: 'rezept', level: 'B', field: 'Essen & Trinken', es: 'la receta', assoc: ['kochen', 'backen', 'zutaten', 'küche', 'anleitung', 'arzt', 'apotheke', 'medikament', 'gericht'], antonyms: [] },
+      { word: 'die Zutaten', base: 'zutaten', level: 'B', field: 'Essen & Trinken', es: 'los ingredientes', assoc: ['rezept', 'kochen', 'backen', 'gewürze', 'salz', 'pfeffer', 'mehl', 'küche', 'mischen'], antonyms: [] },
+      { word: 'das Trinkgeld', base: 'trinkgeld', level: 'B', field: 'Essen & Trinken', es: 'la propina', assoc: ['restaurant', 'kellner', 'bezahlen', 'rechnung', 'service', 'geld', 'euro', 'gast', 'zufrieden'], antonyms: [] },
+
+      // 2. REISEN & VERKEHR (17)
+      { word: 'der Bahnhof', base: 'bahnhof', level: 'A', field: 'Reisen & Verkehr', es: 'la estación de tren', assoc: ['zug', 'gleis', 'fahrkarte', 'ticket', 'reisen', 'warten', 'abfahren', 'ankommen', 'stadt', 'u-bahn', 's-bahn', 'koffer'], antonyms: [] },
+      { word: 'das Flugzeug', base: 'flugzeug', level: 'A', field: 'Reisen & Verkehr', es: 'el avión', assoc: ['fliegen', 'flughafen', 'pilot', 'himmel', 'urlaub', 'reisen', 'ausland', 'passagier', 'ticket', 'wolken', 'gepäck', 'landen'], antonyms: [] },
+      { word: 'das Auto', base: 'auto', level: 'A', field: 'Reisen & Verkehr', es: 'el coche', assoc: ['fahren', 'straße', 'autobahn', 'führerschein', 'benzin', 'parken', 'verkehr', 'rad', 'motor', 'taxi', 'bus', 'stau'], antonyms: [] },
+      { word: 'der Koffer', base: 'koffer', level: 'A', field: 'Reisen & Verkehr', es: 'la maleta', assoc: ['reisen', 'urlaub', 'packen', 'gepäck', 'tasche', 'flughafen', 'bahnhof', 'hotel', 'kleidung', 'schwer'], antonyms: [] },
+      { word: 'die Fahrkarte', base: 'fahrkarte', level: 'A', field: 'Reisen & Verkehr', es: 'el billete de transporte', assoc: ['ticket', 'zug', 'bus', 'bahnhof', 'kaufen', 'automat', 'kontrolle', 'fahren', 'preis', 'u-bahn'], antonyms: [] },
+      { word: 'das Fahrrad', base: 'fahrrad', level: 'A', field: 'Reisen & Verkehr', es: 'la bicicleta', assoc: ['fahren', 'rad', 'helm', 'straße', 'sport', 'umwelt', 'pedale', 'lenker', 'park', 'schnell'], antonyms: [] },
+      { word: 'der Urlaub', base: 'urlaub', level: 'A', field: 'Reisen & Verkehr', es: 'las vacaciones', assoc: ['reisen', 'sommer', 'meer', 'strand', 'hotel', 'frei', 'entspannen', 'koffer', 'flugzeug', 'ferien', 'ausland'], antonyms: ['arbeit'] },
+      { word: 'das Hotel', base: 'hotel', level: 'A', field: 'Reisen & Verkehr', es: 'el hotel', assoc: ['zimmer', 'urlaub', 'schlafen', 'bett', 'gast', 'rezeption', 'reisen', 'übernachten', 'frühstück', 'schlüssel'], antonyms: [] },
+      { word: 'der Zug', base: 'zug', level: 'A', field: 'Reisen & Verkehr', es: 'el tren', assoc: ['bahnhof', 'gleis', 'fahren', 'reisen', 'fahrkarte', 'ice', 'schiene', 'abfahrt', 'ankunft', 'verspätung'], antonyms: [] },
+      { word: 'der Flughafen', base: 'flughafen', level: 'A', field: 'Reisen & Verkehr', es: 'el aeropuerto', assoc: ['flugzeug', 'fliegen', 'koffer', 'gepäck', 'reisepass', 'kontrolle', 'abflug', 'landung', 'pilot', 'terminal'], antonyms: [] },
+      { word: 'der Reisepass', base: 'reisepass', level: 'A', field: 'Reisen & Verkehr', es: 'el pasaporte', assoc: ['ausland', 'flughafen', 'grenze', 'dokument', 'ausweis', 'reisen', 'kontrolle', 'visum', 'foto'], antonyms: [] },
+      { word: 'der Stau', base: 'stau', level: 'B', field: 'Reisen & Verkehr', es: 'el atasco / embotellamiento', assoc: ['auto', 'autobahn', 'verkehr', 'warten', 'langsam', 'straße', 'verspätung', 'ungeduldig', 'ampel'], antonyms: ['frei'] },
+      { word: 'die Verspätung', base: 'verspätung', level: 'B', field: 'Reisen & Verkehr', es: 'el retraso', assoc: ['zug', 'spät', 'bahnhof', 'warten', 'flugzeug', 'stau', 'zeit', 'anschluss', 'durchsage'], antonyms: ['pünktlich', 'früh'] },
+      { word: 'die Sehenswürdigkeit', base: 'sehenswürdigkeit', level: 'B', field: 'Reisen & Verkehr', es: 'la atracción turística', assoc: ['tourist', 'stadt', 'museum', 'schloss', 'besichtigen', 'foto', 'urlaub', 'kultur', 'denkmal'], antonyms: [] },
+      { word: 'der Führerschein', base: 'führerschein', level: 'B', field: 'Reisen & Verkehr', es: 'el carnet de conducir', assoc: ['auto', 'fahren', 'fahrschule', 'prüfung', 'verkehr', 'ausweis', 'straße', 'erlaubnis', 'polizei'], antonyms: [] },
+      { word: 'die Grenze', base: 'grenze', level: 'B', field: 'Reisen & Verkehr', es: 'la frontera / límite', assoc: ['land', 'ausland', 'reisepass', 'kontrolle', 'nachbarland', 'überqueren', 'zoll', 'europa', 'limit'], antonyms: [] },
+      { word: 'die Unterkunft', base: 'unterkunft', level: 'B', field: 'Reisen & Verkehr', es: 'el alojamiento', assoc: ['hotel', 'zimmer', 'übernachten', 'urlaub', 'reisen', 'jugendherberge', 'ferienwohnung', 'gast', 'buchen'], antonyms: [] },
+
+      // 3. ARBEIT & BERUF (16)
+      { word: 'der Beruf', base: 'beruf', level: 'A', field: 'Arbeit & Beruf', es: 'la profesión', assoc: ['arbeit', 'arbeiten', 'job', 'büro', 'geld', 'ausbildung', 'karriere', 'arzt', 'lehrer', 'firma', 'chef'], antonyms: ['arbeitslos'] },
+      { word: 'das Büro', base: 'büro', level: 'A', field: 'Arbeit & Beruf', es: 'la oficina', assoc: ['arbeit', 'computer', 'schreibtisch', 'kollege', 'chef', 'telefon', 'firma', 'e-mail', 'termin', 'stuhl'], antonyms: [] },
+      { word: 'das Geld', base: 'geld', level: 'A', field: 'Arbeit & Beruf', es: 'el dinero', assoc: ['euro', 'bank', 'bezahlen', 'kaufen', 'arbeit', 'gehalt', 'teuer', 'billig', 'konto', 'preis', 'münze'], antonyms: ['armut'] },
+      { word: 'der Chef', base: 'chef', level: 'A', field: 'Arbeit & Beruf', es: 'el jefe', assoc: ['arbeit', 'büro', 'firma', 'mitarbeiter', 'leiter', 'kollege', 'besprechung', 'gehalt', 'verantwortung'], antonyms: ['angestellte'] },
+      { word: 'arbeiten', base: 'arbeiten', level: 'A', field: 'Arbeit & Beruf', es: 'trabajar', assoc: ['beruf', 'büro', 'firma', 'geld', 'verdienen', 'fleißig', 'kollege', 'zeit', 'aufgabe'], antonyms: ['faulenzen', 'urlaub'] },
+      { word: 'die Firma', base: 'firma', level: 'A', field: 'Arbeit & Beruf', es: 'la empresa', assoc: ['arbeit', 'büro', 'chef', 'kollege', 'betrieb', 'unternehmen', 'produkte', 'kunden', 'beruf'], antonyms: [] },
+      { word: 'der Kellner', base: 'kellner', level: 'A', field: 'Arbeit & Beruf', es: 'el camarero', assoc: ['restaurant', 'café', 'bestellen', 'essen', 'trinken', 'speisekarte', 'trinkgeld', 'gast', 'bedienen'], antonyms: ['gast'] },
+      { word: 'die Polizei', base: 'polizei', level: 'A', field: 'Arbeit & Beruf', es: 'la policía', assoc: ['polizist', 'notruf', 'sicherheit', 'verkehr', 'gesetz', 'hilfe', 'auto', 'sirene', 'schutz'], antonyms: [] },
+      { word: 'die Bewerbung', base: 'bewerbung', level: 'B', field: 'Arbeit & Beruf', es: 'la solicitud de empleo', assoc: ['job', 'arbeit', 'lebenslauf', 'vorstellungsgespräch', 'firma', 'stelle', 'beruf', 'anschreiben', 'zeugnis'], antonyms: ['kündigung'] },
+      { word: 'das Gehalt', base: 'gehalt', level: 'B', field: 'Arbeit & Beruf', es: 'el sueldo / salario', assoc: ['geld', 'arbeit', 'lohn', 'monat', 'konto', 'firma', 'verdienen', 'steuer', 'beruf'], antonyms: [] },
+      { word: 'der Kollege', base: 'kollege', level: 'B', field: 'Arbeit & Beruf', es: 'el compañero de trabajo', assoc: ['arbeit', 'büro', 'team', 'chef', 'zusammenarbeiten', 'firma', 'pause', 'projekt', 'beruf'], antonyms: [] },
+      { word: 'die Erfahrung', base: 'erfahrung', level: 'B', field: 'Arbeit & Beruf', es: 'la experiencia', assoc: ['arbeit', 'wissen', 'praxis', 'lernen', 'beruf', 'leben', 'kompetenz', 'können', 'zeit'], antonyms: ['anfänger'] },
+      { word: 'die Kündigung', base: 'kündigung', level: 'B', field: 'Arbeit & Beruf', es: 'el despido / renuncia / cancelación', assoc: ['arbeit', 'vertrag', 'ende', 'firma', 'chef', 'arbeitslos', 'wohnung', 'frist', 'stelle'], antonyms: ['einstellung', 'bewerbung'] },
+      { word: 'selbstständig', base: 'selbstständig', level: 'B', field: 'Arbeit & Beruf', es: 'autónomo / independiente', assoc: ['arbeit', 'chef', 'firma', 'frei', 'verantwortung', 'beruf', 'eigen', 'unternehmen', 'freiberuflich'], antonyms: ['angestellt'] },
+      { word: 'der Vertrag', base: 'vertrag', level: 'B', field: 'Arbeit & Beruf', es: 'el contrato', assoc: ['unterschrift', 'arbeit', 'miete', 'regeln', 'gesetz', 'dokument', 'vereinbarung', 'gültig', 'kündigung'], antonyms: [] },
+      { word: 'die Besprechung', base: 'besprechung', level: 'B', field: 'Arbeit & Beruf', es: 'la reunión de trabajo', assoc: ['büro', 'team', 'chef', 'kollege', 'meeting', 'projekt', 'diskutieren', 'termin', 'arbeit'], antonyms: [] },
+
+      // 4. GESUNDHEIT & KÖRPER (16)
+      { word: 'der Arzt', base: 'arzt', level: 'A', field: 'Gesundheit & Körper', es: 'el médico', assoc: ['krank', 'krankenhaus', 'praxis', 'medizin', 'untersuchen', 'rezept', 'gesundheit', 'schmerz', 'termin', 'hilfe'], antonyms: ['patient'] },
+      { word: 'das Krankenhaus', base: 'krankenhaus', level: 'A', field: 'Gesundheit & Körper', es: 'el hospital', assoc: ['arzt', 'krank', 'operation', 'notfall', 'krankenwagen', 'medizin', 'pfleger', 'bett', 'gesund', 'unfall'], antonyms: [] },
+      { word: 'der Kopf', base: 'kopf', level: 'A', field: 'Gesundheit & Körper', es: 'la cabeza', assoc: ['haare', 'gesicht', 'gehirn', 'denken', 'kopfschmerzen', 'auge', 'nase', 'mund', 'hut', 'körper'], antonyms: ['fuß'] },
+      { word: 'krank', base: 'krank', level: 'A', field: 'Gesundheit & Körper', es: 'enfermo', assoc: ['arzt', 'fieber', 'erkältung', 'bett', 'medizin', 'krankenhaus', 'husten', 'schmerz', 'apotheke'], antonyms: ['gesund', 'fit'] },
+      { word: 'die Apotheke', base: 'apotheke', level: 'A', field: 'Gesundheit & Körper', es: 'la farmacia', assoc: ['medizin', 'medikament', 'tablette', 'arzt', 'rezept', 'krank', 'salbe', 'husten', 'gesundheit'], antonyms: [] },
+      { word: 'das Auge', base: 'auge', level: 'A', field: 'Gesundheit & Körper', es: 'el ojo', assoc: ['sehen', 'brille', 'gesicht', 'kopf', 'blick', 'träne', 'farbe', 'schauen', 'licht'], antonyms: ['blind'] },
+      { word: 'die Hand', base: 'hand', level: 'A', field: 'Gesundheit & Körper', es: 'la mano', assoc: ['finger', 'arm', 'schreiben', 'halten', 'geben', 'handschuh', 'körper', 'links', 'rechts'], antonyms: ['fuß'] },
+      { word: 'der Schmerz', base: 'schmerz', level: 'A', field: 'Gesundheit & Körper', es: 'el dolor', assoc: ['weh', 'krank', 'arzt', 'tablette', 'kopf', 'bauch', 'zahn', 'unfall', 'heilen'], antonyms: ['freude', 'gesund'] },
+      { word: 'das Herz', base: 'herz', level: 'A', field: 'Gesundheit & Körper', es: 'el corazón', assoc: ['liebe', 'körper', 'blut', 'schlagen', 'gefühl', 'rot', 'leben', 'gesundheit', 'brust'], antonyms: [] },
+      { word: 'der Zahn', base: 'zahn', level: 'A', field: 'Gesundheit & Körper', es: 'el diente / muela', assoc: ['zahnarzt', 'mund', 'zahnbürste', 'zahnpasta', 'putzen', 'schmerz', 'weiß', 'beißen', 'kauen'], antonyms: [] },
+      { word: 'die Erkältung', base: 'erkältung', level: 'B', field: 'Gesundheit & Körper', es: 'el resfriado', assoc: ['krank', 'husten', 'schnupfen', 'fieber', 'winter', 'tee', 'taschentuch', 'arzt', 'halsschmerzen'], antonyms: ['gesund'] },
+      { word: 'die Bewegung', base: 'bewegung', level: 'B', field: 'Gesundheit & Körper', es: 'el movimiento / ejercicio', assoc: ['sport', 'körper', 'gesundheit', 'laufen', 'aktiv', 'fitness', 'spazieren', 'energie'], antonyms: ['ruhe', 'stillstand'] },
+      { word: 'die Untersuchung', base: 'untersuchung', level: 'B', field: 'Gesundheit & Körper', es: 'el examen médico / investigación', assoc: ['arzt', 'krankenhaus', 'blut', 'gesundheit', 'diagnose', 'krank', 'termin', 'kontrolle', 'forschung'], antonyms: [] },
+      { word: 'die Impfung', base: 'impfung', level: 'B', field: 'Gesundheit & Körper', es: 'la vacuna / vacunación', assoc: ['arzt', 'spritze', 'schutz', 'krankheit', 'gesundheit', 'medizin', 'immun', 'vorsorge'], antonyms: [] },
+      { word: 'der Notfall', base: 'notfall', level: 'B', field: 'Gesundheit & Körper', es: 'la emergencia', assoc: ['krankenwagen', 'krankenhaus', 'unfall', 'hilfe', 'polizei', 'feuerwehr', 'arzt', 'gefahr', 'sofort'], antonyms: [] },
+      { word: 'die Entspannung', base: 'entspannung', level: 'B', field: 'Gesundheit & Körper', es: 'la relajación', assoc: ['ruhe', 'pause', 'urlaub', 'schlafen', 'yoga', 'wellness', 'frei', 'gemütlich'], antonyms: ['stress', 'hektik'] },
+
+      // 5. NATUR & WETTER (17)
+      { word: 'der Hund', base: 'hund', level: 'A', field: 'Natur & Wetter', es: 'el perro', assoc: ['tier', 'katze', 'bellen', 'haustier', 'gassi', 'pfote', 'knochen', 'treu', 'welpe', 'spazieren', 'tierarzt'], antonyms: [] },
+      { word: 'die Katze', base: 'katze', level: 'A', field: 'Natur & Wetter', es: 'el gato', assoc: ['tier', 'hund', 'maus', 'haustier', 'miauen', 'milch', 'fell', 'weich', 'schlafen', 'kater'], antonyms: [] },
+      { word: 'der Baum', base: 'baum', level: 'A', field: 'Natur & Wetter', es: 'el árbol', assoc: ['wald', 'blatt', 'blätter', 'grün', 'holz', 'apfel', 'natur', 'park', 'vogel', 'wurzel', 'ast'], antonyms: [] },
+      { word: 'das Meer', base: 'meer', level: 'A', field: 'Natur & Wetter', es: 'el mar', assoc: ['wasser', 'strand', 'urlaub', 'schwimmen', 'fisch', 'welle', 'salz', 'sommer', 'insel', 'schiff'], antonyms: ['land', 'wüste'] },
+      { word: 'der Wald', base: 'wald', level: 'A', field: 'Natur & Wetter', es: 'el bosque', assoc: ['baum', 'bäume', 'natur', 'grün', 'spazieren', 'tiere', 'pilz', 'holz', 'wanderung', 'vogel'], antonyms: ['stadt'] },
+      { word: 'die Blume', base: 'blume', level: 'A', field: 'Natur & Wetter', es: 'la flor', assoc: ['garten', 'frühling', 'rose', 'pflanze', 'bunt', 'schön', 'geschenk', 'duft', 'wasser', 'wiese'], antonyms: [] },
+      { word: 'der Vogel', base: 'vogel', level: 'A', field: 'Natur & Wetter', es: 'el pájaro', assoc: ['fliegen', 'himmel', 'baum', 'singen', 'feder', 'flügel', 'nest', 'tier', 'frei'], antonyms: [] },
+      { word: 'der Berg', base: 'berg', level: 'A', field: 'Natur & Wetter', es: 'la montaña', assoc: ['wandern', 'hoch', 'schnee', 'alpen', 'klettern', 'natur', 'ski', 'gipfel', 'aussicht'], antonyms: ['tal', 'meer'] },
+      { word: 'die Sonne', base: 'sonne', level: 'A', field: 'Natur & Wetter', es: 'el sol', assoc: ['sommer', 'warm', 'heiß', 'himmel', 'strand', 'licht', 'sonnenbrille', 'wetter', 'scheinen', 'tag'], antonyms: ['mond', 'regen'] },
+      { word: 'der Regen', base: 'regen', level: 'A', field: 'Natur & Wetter', es: 'la lluvia', assoc: ['nass', 'regenschirm', 'wolke', 'wetter', 'wasser', 'herbst', 'tropfen', 'kalt', 'gewitter'], antonyms: ['sonne', 'trocken'] },
+      { word: 'der Schnee', base: 'schnee', level: 'A', field: 'Natur & Wetter', es: 'la nieve', assoc: ['winter', 'kalt', 'weiß', 'eis', 'ski', 'schneemann', 'berg', 'wetter', 'frost'], antonyms: ['sommer', 'hitze'] },
+      { word: 'der Wind', base: 'wind', level: 'A', field: 'Natur & Wetter', es: 'el viento', assoc: ['sturm', 'luft', 'wetter', 'herbst', 'kalt', 'blätter', 'drachen', 'wolken', 'küste'], antonyms: ['windstill'] },
+      { word: 'der Fluss', base: 'fluss', level: 'A', field: 'Natur & Wetter', es: 'el río', assoc: ['wasser', 'brücke', 'rhein', 'donau', 'schwimmen', 'schiff', 'boot', 'natur', 'ufer'], antonyms: [] },
+      { word: 'das Gewitter', base: 'gewitter', level: 'B', field: 'Natur & Wetter', es: 'la tormenta eléctrica', assoc: ['blitz', 'donner', 'regen', 'sturm', 'wolken', 'wetter', 'dunkel', 'sommer', 'naturgewalt'], antonyms: [] },
+      { word: 'die Landschaft', base: 'landschaft', level: 'B', field: 'Natur & Wetter', es: 'el paisaje', assoc: ['natur', 'berg', 'fluss', 'wald', 'aussicht', 'malerei', 'schön', 'wandern', 'horizont', 'dorf'], antonyms: [] },
+      { word: 'die Küste', base: 'küste', level: 'B', field: 'Natur & Wetter', es: 'la costa', assoc: ['meer', 'strand', 'nordsee', 'ostsee', 'wasser', 'ufer', 'insel', 'urlaub', 'wind'], antonyms: ['binnenland'] },
+      { word: 'die Trockenheit', base: 'trockenheit', level: 'B', field: 'Natur & Wetter', es: 'la sequía', assoc: ['hitze', 'wasser', 'sommer', 'wüste', 'klima', 'pflanzen', 'dürre', 'wetter', 'sonne'], antonyms: ['regen', 'nässe'] },
+
+      // 6. STADT & WOHNEN (16)
+      { word: 'das Haus', base: 'haus', level: 'A', field: 'Stadt & Wohnen', es: 'la casa', assoc: ['wohnen', 'wohnung', 'dach', 'tür', 'fenster', 'garten', 'zimmer', 'familie', 'gebäude', 'bauen', 'zuhause'], antonyms: [] },
+      { word: 'die Wohnung', base: 'wohnung', level: 'A', field: 'Stadt & Wohnen', es: 'el piso / apartamento', assoc: ['wohnen', 'miete', 'zimmer', 'küche', 'bad', 'schlafzimmer', 'haus', 'balkon', 'möbel', 'umziehen'], antonyms: [] },
+      { word: 'die Küche', base: 'küche', level: 'A', field: 'Stadt & Wohnen', es: 'la cocina', assoc: ['kochen', 'essen', 'herd', 'kühlschrank', 'tisch', 'wohnung', 'topf', 'teller', 'spüle'], antonyms: [] },
+      { word: 'das Bett', base: 'bett', level: 'A', field: 'Stadt & Wohnen', es: 'la cama', assoc: ['schlafen', 'müde', 'schlafzimmer', 'nacht', 'kissen', 'decke', 'traum', 'aufstehen', 'möbel'], antonyms: [] },
+      { word: 'die Stadt', base: 'stadt', level: 'A', field: 'Stadt & Wohnen', es: 'la ciudad', assoc: ['zentrum', 'straße', 'verkehr', 'menschen', 'rathaus', 'geschäft', 'u-bahn', 'groß', 'berlin', 'wohnen'], antonyms: ['dorf', 'land'] },
+      { word: 'das Dorf', base: 'dorf', level: 'A', field: 'Stadt & Wohnen', es: 'el pueblo', assoc: ['land', 'klein', 'ruhig', 'natur', 'bauernhof', 'kirche', 'nachbarn', 'wohnen'], antonyms: ['stadt', 'großstadt'] },
+      { word: 'das Fenster', base: 'fenster', level: 'A', field: 'Stadt & Wohnen', es: 'la ventana', assoc: ['glas', 'licht', 'aussicht', 'haus', 'zimmer', 'öffnen', 'luft', 'tür', 'gardine'], antonyms: ['wand'] },
+      { word: 'der Schlüssel', base: 'schlüssel', level: 'A', field: 'Stadt & Wohnen', es: 'la llave', assoc: ['tür', 'schloss', 'öffnen', 'abschließen', 'wohnung', 'haus', 'tasche', 'verlieren', 'hotel'], antonyms: [] },
+      { word: 'der Garten', base: 'garten', level: 'A', field: 'Stadt & Wohnen', es: 'el jardín', assoc: ['blumen', 'baum', 'gras', 'rasen', 'haus', 'natur', 'sommer', 'gemüse', 'terrasse'], antonyms: [] },
+      { word: 'die Miete', base: 'miete', level: 'B', field: 'Stadt & Wohnen', es: 'el alquiler', assoc: ['wohnung', 'bezahlen', 'vermieter', 'mieter', 'nebenkosten', 'monat', 'vertrag', 'teuer', 'wohnen'], antonyms: ['eigentum'] },
+      { word: 'der Umzug', base: 'umzug', level: 'B', field: 'Stadt & Wohnen', es: 'la mudanza', assoc: ['wohnung', 'karton', 'möbel', 'helfen', 'tragen', 'adresse', 'wohnen', 'lkw', 'packen'], antonyms: [] },
+      { word: 'die Innenstadt', base: 'innenstadt', level: 'B', field: 'Stadt & Wohnen', es: 'el centro de la ciudad', assoc: ['zentrum', 'stadt', 'geschäfte', 'fußgängerzone', 'café', 'verkehr', 'rathaus', 'einkaufen', 'platz'], antonyms: ['stadtrand', 'vorort'] },
+      { word: 'der Nachbar', base: 'nachbar', level: 'B', field: 'Stadt & Wohnen', es: 'el vecino', assoc: ['wohnung', 'haus', 'wohnen', 'nebenan', 'tür', 'freundlich', 'straße', 'stadt', 'hilfe'], antonyms: [] },
+      { word: 'die Einrichtung', base: 'einrichtung', level: 'B', field: 'Stadt & Wohnen', es: 'el mobiliario / decoración / institución', assoc: ['möbel', 'wohnung', 'zimmer', 'sofa', 'tisch', 'lampe', 'dekorieren', 'stil', 'wohnen'], antonyms: [] },
+      { word: 'das Erdgeschoss', base: 'erdgeschoss', level: 'B', field: 'Stadt & Wohnen', es: 'la planta baja', assoc: ['haus', 'stockwerk', 'etage', 'treppe', 'aufzug', 'wohnung', 'eingang', 'keller'], antonyms: ['dachgeschoss'] },
+      { word: 'die Sehenswürdigkeit', base: 'sehenswürdigkeit', level: 'B', field: 'Stadt & Wohnen', es: 'el monumento / lugar turístico', assoc: ['stadt', 'tourist', 'museum', 'schloss', 'kultur', 'denkmal', 'besichtigen', 'rathaus'], antonyms: [] },
+
+      // 7. GEFÜHLE & CHARAKTER (16)
+      { word: 'glücklich', base: 'glücklich', level: 'A', field: 'Gefühle & Charakter', es: 'feliz', assoc: ['freude', 'lachen', 'froh', 'liebe', 'zufrieden', 'gefühl', 'glück', 'schön', 'lächeln'], antonyms: ['traurig', 'unglücklich'] },
+      { word: 'traurig', base: 'traurig', level: 'A', field: 'Gefühle & Charakter', es: 'triste', assoc: ['weinen', 'träne', 'schlecht', 'gefühl', 'unglücklich', 'allein', 'schmerz', 'abschied'], antonyms: ['glücklich', 'froh'] },
+      { word: 'die Angst', base: 'angst', level: 'A', field: 'Gefühle & Charakter', es: 'el miedo', assoc: ['gefährlich', 'dunkel', 'panik', 'sorge', 'prüfung', 'erschrecken', 'gefühl', 'herz'], antonyms: ['mut', 'sicherheit'] },
+      { word: 'müde', base: 'müde', level: 'A', field: 'Gefühle & Charakter', es: 'cansado', assoc: ['schlafen', 'bett', 'nacht', 'kaffee', 'erschöpft', 'arbeit', 'gähnen', 'pause', 'ruhe'], antonyms: ['wach', 'fit', 'munter'] },
+      { word: 'lachen', base: 'lachen', level: 'A', field: 'Gefühle & Charakter', es: 'reír', assoc: ['witz', 'lustig', 'glücklich', 'freude', 'lächeln', 'spaß', 'humor', 'fröhlich'], antonyms: ['weinen'] },
+      { word: 'freundlich', base: 'freundlich', level: 'A', field: 'Gefühle & Charakter', es: 'amable / simpático', assoc: ['nett', 'höflich', 'lächeln', 'helfen', 'sympathisch', 'charakter', 'mensch', 'gastfreundlich'], antonyms: ['unfreundlich', 'unhöflich'] },
+      { word: 'fleißig', base: 'fleißig', level: 'A', field: 'Gefühle & Charakter', es: 'trabajador / aplicado', assoc: ['lernen', 'arbeiten', 'mühe', 'erfolg', 'schule', 'beruf', 'aktiv', 'charakter'], antonyms: ['faul'] },
+      { word: 'nervös', base: 'nervös', level: 'A', field: 'Gefühle & Charakter', es: 'nervioso', assoc: ['prüfung', 'angst', 'aufgeregt', 'stress', 'warten', 'unruhig', 'gefühl', 'herz'], antonyms: ['ruhig', 'entspannt', 'gelassen'] },
+      { word: 'die Freude', base: 'freude', level: 'A', field: 'Gefühle & Charakter', es: 'la alegría', assoc: ['glücklich', 'lachen', 'spaß', 'geschenk', 'party', 'gefühl', 'froh', 'begeisterung'], antonyms: ['trauer', 'ärger'] },
+      { word: 'die Geduld', base: 'geduld', level: 'B', field: 'Gefühle & Charakter', es: 'la paciencia', assoc: ['warten', 'ruhig', 'zeit', 'charakter', 'gelassen', 'verständnis', 'entspannt'], antonyms: ['ungeduld', 'nervös'] },
+      { word: 'die Enttäuschung', base: 'enttäuschung', level: 'B', field: 'Gefühle & Charakter', es: 'la decepción', assoc: ['traurig', 'erwartung', 'hoffnung', 'verlieren', 'gefühl', 'schade', 'ärger', 'frust'], antonyms: ['begeisterung', 'freude'] },
+      { word: 'selbstbewusst', base: 'selbstbewusst', level: 'B', field: 'Gefühle & Charakter', es: 'seguro de sí mismo', assoc: ['mut', 'charakter', 'stark', 'stolz', 'sicher', 'auftreten', 'erfolg', 'persönlichkeit'], antonyms: ['schüchtern', 'unsicher'] },
+      { word: 'die Eifersucht', base: 'eifersucht', level: 'B', field: 'Gefühle & Charakter', es: 'los celos', assoc: ['liebe', 'beziehung', 'neid', 'vertrauen', 'partner', 'gefühl', 'streit', 'angst'], antonyms: ['vertrauen'] },
+      { word: 'ehrlich', base: 'ehrlich', level: 'B', field: 'Gefühle & Charakter', es: 'honesto / sincero', assoc: ['wahrheit', 'vertrauen', 'charakter', 'offen', 'direkt', 'treu', 'gerecht'], antonyms: ['unehrlich', 'lüge'] },
+      { word: 'die Hoffnung', base: 'hoffnung', level: 'B', field: 'Gefühle & Charakter', es: 'la esperanza', assoc: ['zukunft', 'wunsch', 'optimismus', 'glauben', 'glück', 'traum', 'gefühl', 'positiv'], antonyms: ['verzweiflung', 'angst'] },
+      { word: 'stolz', base: 'stolz', level: 'B', field: 'Gefühle & Charakter', es: 'orgulloso', assoc: ['erfolg', 'leistung', 'eltern', 'freude', 'selbstbewusst', 'gefühl', 'sieg', 'ehre'], antonyms: ['bescheiden'] },
+
+      // 8. FREIZEIT & KULTUR (16)
+      { word: 'die Musik', base: 'musik', level: 'A', field: 'Freizeit & Kultur', es: 'la música', assoc: ['hören', 'lied', 'konzert', 'gitarre', 'klavier', 'singen', 'tanzen', 'radio', 'band', 'kopfhörer'], antonyms: ['stille'] },
+      { word: 'der Sport', base: 'sport', level: 'A', field: 'Freizeit & Kultur', es: 'el deporte', assoc: ['fußball', 'laufen', 'fitness', 'gesund', 'bewegung', 'schwimmen', 'training', 'ball', 'körper', 'verein'], antonyms: [] },
+      { word: 'das Kino', base: 'kino', level: 'A', field: 'Freizeit & Kultur', es: 'el cine', assoc: ['film', 'popcorn', 'leinwand', 'schauspieler', 'ticket', 'abend', 'freizeit', 'kasse', 'regisseur'], antonyms: [] },
+      { word: 'das Buch', base: 'buch', level: 'A', field: 'Freizeit & Kultur', es: 'el libro', assoc: ['lesen', 'seite', 'bibliothek', 'geschichte', 'roman', 'lernen', 'wort', 'schriftsteller', 'text'], antonyms: [] },
+      { word: 'schwimmen', base: 'schwimmen', level: 'A', field: 'Freizeit & Kultur', es: 'nadar', assoc: ['wasser', 'meer', 'schwimmbad', 'sommer', 'sport', 'strand', 'see', 'badehose'], antonyms: [] },
+      { word: 'tanzen', base: 'tanzen', level: 'A', field: 'Freizeit & Kultur', es: 'bailar', assoc: ['musik', 'party', 'rhythmus', 'tanzkurs', 'spaß', 'bewegung', 'konzert', 'club'], antonyms: [] },
+      { word: 'das Museum', base: 'museum', level: 'A', field: 'Freizeit & Kultur', es: 'el museo', assoc: ['kunst', 'geschichte', 'bild', 'ausstellung', 'kultur', 'besucher', 'stadt', 'tourist'], antonyms: [] },
+      { word: 'der Fußball', base: 'fußball', level: 'A', field: 'Freizeit & Kultur', es: 'el fútbol', assoc: ['ball', 'tor', 'stadion', 'mannschaft', 'sport', 'spiel', 'bundesliga', 'fan', 'sieg'], antonyms: [] },
+      { word: 'fotografieren', base: 'fotografieren', level: 'A', field: 'Freizeit & Kultur', es: 'fotografiar', assoc: ['foto', 'kamera', 'bild', 'urlaub', 'handy', 'erinnerung', 'sehenswürdigkeit', 'hobby'], antonyms: [] },
+      { word: 'das Theater', base: 'theater', level: 'B', field: 'Freizeit & Kultur', es: 'el teatro', assoc: ['bühne', 'schauspieler', 'stück', 'kultur', 'publikum', 'applaus', 'abend', 'karte', 'oper'], antonyms: [] },
+      { word: 'die Ausstellung', base: 'ausstellung', level: 'B', field: 'Freizeit & Kultur', es: 'la exposición', assoc: ['museum', 'kunst', 'galerie', 'bilder', 'künstler', 'kultur', 'besuchen', 'werke'], antonyms: [] },
+      { word: 'der Roman', base: 'roman', level: 'B', field: 'Freizeit & Kultur', es: 'la novela', assoc: ['buch', 'lesen', 'literatur', 'autor', 'geschichte', 'kapitel', 'bibliothek', 'spannung'], antonyms: [] },
+      { word: 'das Konzert', base: 'konzert', level: 'B', field: 'Freizeit & Kultur', es: 'el concierto', assoc: ['musik', 'band', 'sänger', 'bühne', 'ticket', 'publikum', 'live', 'orchester', 'lied'], antonyms: [] },
+      { word: 'der Verein', base: 'verein', level: 'B', field: 'Freizeit & Kultur', es: 'el club / asociación', assoc: ['sport', 'mitglied', 'hobby', 'team', 'zusammen', 'freizeit', 'fußball', 'treffen'], antonyms: [] },
+      { word: 'die Bühne', base: 'bühne', level: 'B', field: 'Freizeit & Kultur', es: 'el escenario', assoc: ['theater', 'konzert', 'schauspieler', 'sänger', 'publikum', 'scheinwerfer', 'auftritt', 'kunst'], antonyms: [] },
+      { word: 'die Sehenswürdigkeit', base: 'sehenswürdigkeit', level: 'B', field: 'Freizeit & Kultur', es: 'el punto de interés cultural', assoc: ['kultur', 'museum', 'tourist', 'stadt', 'besichtigen', 'geschichte', 'schloss'], antonyms: [] },
+
+      // 9. TECHNIK & MEDIEN (15)
+      { word: 'das Handy', base: 'handy', level: 'A', field: 'Technik & Medien', es: 'el teléfono móvil', assoc: ['telefon', 'anrufen', 'nachricht', 'internet', 'app', 'akku', 'bildschirm', 'smartphone', 'foto'], antonyms: [] },
+      { word: 'der Computer', base: 'computer', level: 'A', field: 'Technik & Medien', es: 'el ordenador', assoc: ['laptop', 'internet', 'tastatur', 'maus', 'bildschirm', 'arbeit', 'büro', 'programm', 'technik'], antonyms: [] },
+      { word: 'das Fernsehen', base: 'fernsehen', level: 'A', field: 'Technik & Medien', es: 'la televisión', assoc: ['film', 'nachrichten', 'sofa', 'abend', 'sendung', 'bildschirm', 'serie', 'fernseher', 'schauen'], antonyms: [] },
+      { word: 'das Internet', base: 'internet', level: 'A', field: 'Technik & Medien', es: 'internet', assoc: ['online', 'webseite', 'computer', 'handy', 'wlan', 'suchen', 'e-mail', 'digital', 'netz'], antonyms: ['offline'] },
+      { word: 'die E-Mail', base: 'e-mail', level: 'A', field: 'Technik & Medien', es: 'el correo electrónico', assoc: ['schreiben', 'nachricht', 'internet', 'computer', 'büro', 'adresse', 'senden', 'post'], antonyms: ['brief'] },
+      { word: 'der Drucker', base: 'drucker', level: 'A', field: 'Technik & Medien', es: 'la impresora', assoc: ['papier', 'büro', 'computer', 'drucken', 'dokument', 'tinte', 'kopieren', 'seite'], antonyms: [] },
+      { word: 'der Akku', base: 'akku', level: 'A', field: 'Technik & Medien', es: 'la batería recargable', assoc: ['handy', 'laden', 'strom', 'kabel', 'batterie', 'energie', 'laptop', 'leer', 'prozent'], antonyms: [] },
+      { word: 'die Zeitung', base: 'zeitung', level: 'A', field: 'Technik & Medien', es: 'el periódico', assoc: ['lesen', 'nachrichten', 'artikel', 'papier', 'morgen', 'journalist', 'politik', 'medien'], antonyms: [] },
+      { word: 'die Nachrichten', base: 'nachrichten', level: 'B', field: 'Technik & Medien', es: 'las noticias / mensajes', assoc: ['zeitung', 'fernsehen', 'information', 'politik', 'welt', 'aktuell', 'handy', 'medien', 'bericht'], antonyms: [] },
+      { word: 'das Passwort', base: 'passwort', level: 'B', field: 'Technik & Medien', es: 'la contraseña', assoc: ['sicherheit', 'computer', 'internet', 'konto', 'geheim', 'anmelden', 'login', 'daten', 'schutz'], antonyms: [] },
+      { word: 'die Suchmaschine', base: 'suchmaschine', level: 'B', field: 'Technik & Medien', es: 'el motor de búsqueda', assoc: ['internet', 'suchen', 'finden', 'computer', 'webseite', 'information', 'online', 'daten'], antonyms: [] },
+      { word: 'der Bildschirm', base: 'bildschirm', level: 'B', field: 'Technik & Medien', es: 'la pantalla', assoc: ['computer', 'handy', 'fernseher', 'monitor', 'sehen', 'augen', 'technik', 'laptop'], antonyms: [] },
+      { word: 'herunterladen', base: 'herunterladen', level: 'B', field: 'Technik & Medien', es: 'descargar (download)', assoc: ['internet', 'datei', 'app', 'computer', 'handy', 'download', 'speichern', 'online'], antonyms: ['hochladen'] },
+      { word: 'der Datenschutz', base: 'datenschutz', level: 'B', field: 'Technik & Medien', es: 'la protección de datos', assoc: ['internet', 'sicherheit', 'privatsphäre', 'daten', 'geheim', 'gesetz', 'digital', 'passwort'], antonyms: [] },
+      { word: 'die App', base: 'app', level: 'A', field: 'Technik & Medien', es: 'la aplicación móvil', assoc: ['handy', 'smartphone', 'programm', 'herunterladen', 'internet', 'bildschirm', 'digital'], antonyms: [] },
+
+      // 10. KLEIDUNG & EINKAUFEN (15)
+      { word: 'die Schuhe', base: 'schuhe', level: 'A', field: 'Kleidung & Einkaufen', es: 'los zapatos', assoc: ['füße', 'laufen', 'socken', 'stiefel', 'kleidung', 'anziehen', 'größe', 'leder', 'kaufen'], antonyms: ['barfuß'] },
+      { word: 'die Jacke', base: 'jacke', level: 'A', field: 'Kleidung & Einkaufen', es: 'la chaqueta', assoc: ['mantel', 'kalt', 'anziehen', 'kleidung', 'winter', 'herbst', 'tasche', 'reißverschluss', 'warm'], antonyms: [] },
+      { word: 'die Hose', base: 'hose', level: 'A', field: 'Kleidung & Einkaufen', es: 'el pantalón', assoc: ['jeans', 'kleidung', 'beine', 'anziehen', 'gürtel', 'hemd', 'pullover', 'rock'], antonyms: [] },
+      { word: 'teuer', base: 'teuer', level: 'A', field: 'Kleidung & Einkaufen', es: 'caro', assoc: ['geld', 'preis', 'kaufen', 'luxus', 'bezahlen', 'euro', 'geschäft'], antonyms: ['billig', 'günstig', 'preiswert'] },
+      { word: 'das Geschenk', base: 'geschenk', level: 'A', field: 'Kleidung & Einkaufen', es: 'el regalo', assoc: ['geburtstag', 'weihnachten', 'schenken', 'überraschung', 'freude', 'paket', 'kaufen', 'party'], antonyms: [] },
+      { word: 'der Supermarkt', base: 'supermarkt', level: 'A', field: 'Kleidung & Einkaufen', es: 'el supermercado', assoc: ['einkaufen', 'lebensmittel', 'kasse', 'geld', 'obst', 'gemüse', 'wagen', 'bezahlen', 'laden'], antonyms: [] },
+      { word: 'das Hemd', base: 'hemd', level: 'A', field: 'Kleidung & Einkaufen', es: 'la camisa', assoc: ['kleidung', 'anzug', 'krawatte', 'knopf', 'büro', 'anziehen', 'bluse', 'kragen'], antonyms: [] },
+      { word: 'die Brille', base: 'brille', level: 'A', field: 'Kleidung & Einkaufen', es: 'las gafas', assoc: ['augen', 'sehen', 'lesen', 'sonnenbrille', 'gesicht', 'optiker', 'glas'], antonyms: [] },
+      { word: 'bezahlen', base: 'bezahlen', level: 'A', field: 'Kleidung & Einkaufen', es: 'pagar', assoc: ['geld', 'kasse', 'euro', 'karte', 'kaufen', 'preis', 'rechnung', 'supermarkt', 'bar'], antonyms: ['schenken'] },
+      { word: 'die Umkleidekabine', base: 'umkleidekabine', level: 'B', field: 'Kleidung & Einkaufen', es: 'el probador', assoc: ['anprobieren', 'kleidung', 'geschäft', 'spiegel', 'größe', 'hose', 'kleid', 'kaufen'], antonyms: [] },
+      { word: 'der Rabatt', base: 'rabatt', level: 'B', field: 'Kleidung & Einkaufen', es: 'el descuento', assoc: ['billig', 'preis', 'angebot', 'prozent', 'sparen', 'kaufen', 'geschäft', 'günstig'], antonyms: ['aufschlag'] },
+      { word: 'die Quittung', base: 'quittung', level: 'B', field: 'Kleidung & Einkaufen', es: 'el recibo / ticket de compra', assoc: ['kasse', 'bezahlen', 'kaufen', 'umtauschen', 'beleg', 'supermarkt', 'geld', 'preis'], antonyms: [] },
+      { word: 'umtauschen', base: 'umtauschen', level: 'B', field: 'Kleidung & Einkaufen', es: 'cambiar / devolver un artículo', assoc: ['geschäft', 'quittung', 'größe', 'kaufen', 'kleidung', 'kasse', 'zurückgeben', 'passte'], antonyms: ['behalten'] },
+      { word: 'der Einkaufswagen', base: 'einkaufswagen', level: 'B', field: 'Kleidung & Einkaufen', es: 'el carrito de compras', assoc: ['supermarkt', 'einkaufen', 'schieben', 'lebensmittel', 'kasse', 'münze', 'korb'], antonyms: [] },
+      { word: 'die Mode', base: 'mode', level: 'B', field: 'Kleidung & Einkaufen', es: 'la moda', assoc: ['kleidung', 'stil', 'modern', 'geschäft', 'tragen', 'farben', 'trend', 'designer'], antonyms: ['altmodisch'] },
+
+      // 11. SCHULE & STUDIUM (15)
+      { word: 'die Schule', base: 'schule', level: 'A', field: 'Schule & Studium', es: 'la escuela / colegio', assoc: ['schüler', 'lehrer', 'lernen', 'klasse', 'unterricht', 'hausaufgaben', 'buch', 'tafel', 'pause', 'zeugnis'], antonyms: [] },
+      { word: 'der Lehrer', base: 'lehrer', level: 'A', field: 'Schule & Studium', es: 'el profesor', assoc: ['schule', 'schüler', 'unterrichten', 'lernen', 'erklären', 'klasse', 'tafel', 'fragen', 'hausaufgaben'], antonyms: ['schüler'] },
+      { word: 'lernen', base: 'lernen', level: 'A', field: 'Schule & Studium', es: 'aprender / estudiar', assoc: ['schule', 'studieren', 'sprache', 'deutsch', 'vokabeln', 'prüfung', 'buch', 'wissen', 'üben', 'kopf'], antonyms: ['vergessen'] },
+      { word: 'die Sprache', base: 'sprache', level: 'A', field: 'Schule & Studium', es: 'el idioma / lengua', assoc: ['deutsch', 'sprechen', 'lernen', 'wörter', 'vokabeln', 'grammatik', 'fremdsprache', 'übersetzen', 'kurs'], antonyms: [] },
+      { word: 'der Stift', base: 'stift', level: 'A', field: 'Schule & Studium', es: 'el bolígrafo / lápiz', assoc: ['schreiben', 'papier', 'heft', 'kugelschreiber', 'bleistift', 'schule', 'zeichnen', 'notieren'], antonyms: [] },
+      { word: 'die Hausaufgaben', base: 'hausaufgaben', level: 'A', field: 'Schule & Studium', es: 'los deberes / tarea', assoc: ['schule', 'schüler', 'lernen', 'zuhause', 'lehrer', 'üben', 'heft', 'schreiben'], antonyms: [] },
+      { word: 'die Tafel', base: 'tafel', level: 'A', field: 'Schule & Studium', es: 'la pizarra', assoc: ['schule', 'klassenzimmer', 'lehrer', 'kreide', 'schreiben', 'unterricht', 'schüler'], antonyms: [] },
+      { word: 'das Wörterbuch', base: 'wörterbuch', level: 'A', field: 'Schule & Studium', es: 'el diccionario', assoc: ['wort', 'sprache', 'übersetzen', 'bedeutung', 'deutsch', 'lernen', 'nachschlagen', 'buch'], antonyms: [] },
+      { word: 'die Prüfung', base: 'prüfung', level: 'B', field: 'Schule & Studium', es: 'el examen', assoc: ['lernen', 'test', 'schule', 'universität', 'bestehen', 'durchfallen', 'note', 'angst', 'zeugnis'], antonyms: [] },
+      { word: 'die Universität', base: 'universität', level: 'B', field: 'Schule & Studium', es: 'la universidad', assoc: ['studieren', 'student', 'professor', 'vorlesung', 'bibliothek', 'studium', 'abschluss', 'wissenschaft'], antonyms: [] },
+      { word: 'das Zeugnis', base: 'zeugnis', level: 'B', field: 'Schule & Studium', es: 'el boletín de notas / certificado', assoc: ['noten', 'schule', 'prüfung', 'abschluss', 'bewertung', 'schüler', 'bewerbung', 'leistung'], antonyms: [] },
+      { word: 'die Vorlesung', base: 'vorlesung', level: 'B', field: 'Schule & Studium', es: 'la clase magistral universitaria', assoc: ['universität', 'professor', 'student', 'studium', 'hörsaal', 'lernen', 'notizen', 'seminar'], antonyms: [] },
+      { word: 'das Stipendium', base: 'stipendium', level: 'B', field: 'Schule & Studium', es: 'la beca', assoc: ['studium', 'universität', 'geld', 'student', 'förderung', 'ausland', 'leistung', 'bewerben'], antonyms: [] },
+      { word: 'die Wissenschaft', base: 'wissenschaft', level: 'B', field: 'Schule & Studium', es: 'la ciencia', assoc: ['forschung', 'universität', 'wissen', 'experiment', 'studium', 'labor', 'theorie', 'professor'], antonyms: [] },
+      { word: 'übersetzen', base: 'übersetzen', level: 'B', field: 'Schule & Studium', es: 'traducir', assoc: ['sprache', 'wörterbuch', 'deutsch', 'spanisch', 'dolmetscher', 'bedeutung', 'text', 'verstehen'], antonyms: [] },
+
+      // 12. ZEIT & ALLTAG (15)
+      { word: 'die Uhr', base: 'uhr', level: 'A', field: 'Zeit & Alltag', es: 'el reloj / la hora', assoc: ['zeit', 'stunde', 'minute', 'spät', 'früh', 'wecker', 'handgelenk', 'termin', 'sekunde'], antonyms: [] },
+      { word: 'die Nacht', base: 'nacht', level: 'A', field: 'Zeit & Alltag', es: 'la noche', assoc: ['schlafen', 'dunkel', 'mond', 'sterne', 'bett', 'traum', 'abend', 'müde', 'mitternacht'], antonyms: ['tag', 'morgen'] },
+      { word: 'der Winter', base: 'winter', level: 'A', field: 'Zeit & Alltag', es: 'el invierno', assoc: ['kalt', 'schnee', 'eis', 'weihnachten', 'mantel', 'ski', 'jahreszeit', 'frost', 'dezember'], antonyms: ['sommer'] },
+      { word: 'der Sommer', base: 'sommer', level: 'A', field: 'Zeit & Alltag', es: 'el verano', assoc: ['sonne', 'warm', 'heiß', 'urlaub', 'strand', 'meer', 'jahreszeit', 'schwimmen'], antonyms: ['winter'] },
+      { word: 'der Morgen', base: 'morgen', level: 'A', field: 'Zeit & Alltag', es: 'la mañana', assoc: ['frühstück', 'kaffee', 'aufstehen', 'wecker', 'früh', 'sonne', 'tag', 'guten'], antonyms: ['abend', 'nacht'] },
+      { word: 'das Wochenende', base: 'wochenende', level: 'A', field: 'Zeit & Alltag', es: 'el fin de semana', assoc: ['samstag', 'sonntag', 'frei', 'freizeit', 'ausruhen', 'party', 'familie', 'urlaub'], antonyms: ['alltag', 'wochentag'] },
+      { word: 'der Kalender', base: 'kalender', level: 'A', field: 'Zeit & Alltag', es: 'el calendario', assoc: ['datum', 'termin', 'monat', 'jahr', 'woche', 'tag', 'geburtstag', 'planen', 'zeit'], antonyms: [] },
+      { word: 'der Wecker', base: 'wecker', level: 'A', field: 'Zeit & Alltag', es: 'el despertador', assoc: ['morgen', 'aufwachen', 'aufstehen', 'uhr', 'klingeln', 'schlafen', 'früh', 'bett'], antonyms: [] },
+      { word: 'der Termin', base: 'termin', level: 'A', field: 'Zeit & Alltag', es: 'la cita / fecha programada', assoc: ['kalender', 'uhr', 'zeit', 'arzt', 'büro', 'vereinbaren', 'pünktlich', 'treffen'], antonyms: [] },
+      { word: 'die Vergangenheit', base: 'vergangenheit', level: 'B', field: 'Zeit & Alltag', es: 'el pasado', assoc: ['zeit', 'geschichte', 'erinnerung', 'früher', 'gestern', 'damals'], antonyms: ['zukunft', 'gegenwart'] },
+      { word: 'pünktlich', base: 'pünktlich', level: 'B', field: 'Zeit & Alltag', es: 'puntual', assoc: ['zeit', 'uhr', 'termin', 'früh', 'zuverlässig', 'zug', 'arbeit'], antonyms: ['verspätung', 'spät', 'unpünktlich'] },
+      { word: 'die Zukunft', base: 'zukunft', level: 'B', field: 'Zeit & Alltag', es: 'el futuro', assoc: ['zeit', 'morgen', 'planen', 'hoffnung', 'später', 'entwicklung', 'prognose'], antonyms: ['vergangenheit', 'gegenwart'] },
+      { word: 'der Alltag', base: 'alltag', level: 'B', field: 'Zeit & Alltag', es: 'la vida cotidiana / rutina', assoc: ['leben', 'arbeit', 'routine', 'tag', 'gewohnheit', 'normal', 'woche'], antonyms: ['urlaub', 'wochenende'] },
+      { word: 'gleichzeitig', base: 'gleichzeitig', level: 'B', field: 'Zeit & Alltag', es: 'al mismo tiempo / simultáneamente', assoc: ['zeit', 'parallel', 'zusammen', 'moment', 'uhr', 'während', 'synchron'], antonyms: ['nacheinander'] },
+      { word: 'die Gewohnheit', base: 'gewohnheit', level: 'B', field: 'Zeit & Alltag', es: 'el hábito / costumbre', assoc: ['alltag', 'routine', 'regelmäßig', 'immer', 'typisch', 'ritual', 'wiederholen'], antonyms: ['ausnahme'] },
+
+      // 13. FAMILIE & BEZIEHUNGEN (15)
+      { word: 'die Mutter', base: 'mutter', level: 'A', field: 'Familie & Beziehungen', es: 'la madre', assoc: ['vater', 'eltern', 'kind', 'familie', 'frau', 'oma', 'tochter', 'sohn', 'liebe', 'zuhause'], antonyms: ['vater'] },
+      { word: 'der Vater', base: 'vater', level: 'A', field: 'Familie & Beziehungen', es: 'el padre', assoc: ['mutter', 'eltern', 'kind', 'familie', 'mann', 'opa', 'sohn', 'tochter', 'papa'], antonyms: ['mutter'] },
+      { word: 'das Kind', base: 'kind', level: 'A', field: 'Familie & Beziehungen', es: 'el niño / hijo', assoc: ['eltern', 'spielen', 'schule', 'klein', 'jung', 'baby', 'mutter', 'vater', 'spielzeug', 'familie'], antonyms: ['erwachsene'] },
+      { word: 'der Freund', base: 'freund', level: 'A', field: 'Familie & Beziehungen', es: 'el amigo / novio', assoc: ['freundin', 'freundschaft', 'helfen', 'zusammen', 'treffen', 'liebe', 'vertrauen', 'lachen'], antonyms: ['feind', 'fremde'] },
+      { word: 'die Großeltern', base: 'großeltern', level: 'A', field: 'Familie & Beziehungen', es: 'los abuelos', assoc: ['oma', 'opa', 'alt', 'familie', 'enkel', 'eltern', 'geschichte', 'rentner', 'besuchen'], antonyms: ['enkel'] },
+      { word: 'der Geburtstag', base: 'geburtstag', level: 'A', field: 'Familie & Beziehungen', es: 'el cumpleaños', assoc: ['party', 'feiern', 'geschenk', 'kuchen', 'kerze', 'jahr', 'alter', 'glückwunsch', 'freunde'], antonyms: [] },
+      { word: 'die Liebe', base: 'liebe', level: 'A', field: 'Familie & Beziehungen', es: 'el amor', assoc: ['herz', 'lieben', 'kuss', 'freund', 'freundin', 'hochzeit', 'gefühl', 'glücklich', 'familie'], antonyms: ['hass'] },
+      { word: 'die Geschwister', base: 'geschwister', level: 'A', field: 'Familie & Beziehungen', es: 'los hermanos (hermano y hermana)', assoc: ['bruder', 'schwester', 'familie', 'eltern', 'kinder', 'verwandt', 'zusammen'], antonyms: ['einzelkind'] },
+      { word: 'die Hochzeit', base: 'hochzeit', level: 'B', field: 'Familie & Beziehungen', es: 'la boda', assoc: ['heiraten', 'ehe', 'liebe', 'braut', 'bräutigam', 'ring', 'fest', 'feier', 'familie', 'paar'], antonyms: ['scheidung'] },
+      { word: 'die Beziehung', base: 'beziehung', level: 'B', field: 'Familie & Beziehungen', es: 'la relación', assoc: ['liebe', 'partner', 'freund', 'freundin', 'zusammen', 'vertrauen', 'streit', 'paar', 'ehe'], antonyms: ['trennung'] },
+      { word: 'die Erziehung', base: 'erziehung', level: 'B', field: 'Familie & Beziehungen', es: 'la crianza / educación familiar', assoc: ['kinder', 'eltern', 'schule', 'lernen', 'regeln', 'familie', 'verantwortung', 'entwicklung'], antonyms: [] },
+      { word: 'die Scheidung', base: 'scheidung', level: 'B', field: 'Familie & Beziehungen', es: 'el divorcio', assoc: ['ehe', 'trennung', 'gericht', 'anwalt', 'streit', 'paar', 'beziehung', 'ende'], antonyms: ['hochzeit', 'heirat'] },
+      { word: 'das Vertrauen', base: 'vertrauen', level: 'B', field: 'Familie & Beziehungen', es: 'la confianza', assoc: ['freundschaft', 'ehrlich', 'liebe', 'beziehung', 'sicherheit', 'treu', 'glauben', 'geheimnis'], antonyms: ['misstrauen', 'eifersucht'] },
+      { word: 'der Streit', base: 'streit', level: 'B', field: 'Familie & Beziehungen', es: 'la pelea / discusión', assoc: ['konflikt', 'ärger', 'diskussion', 'versöhnung', 'problem', 'beziehung', 'meinung', 'laut'], antonyms: ['frieden', 'versöhnung', 'harmonie'] },
+      { word: 'die Verwandten', base: 'verwandten', level: 'B', field: 'Familie & Beziehungen', es: 'los parientes / familiares', assoc: ['familie', 'onkel', 'tante', 'cousin', 'großeltern', 'fest', 'besuch', 'stammbaum'], antonyms: ['fremde'] },
+
+      // 14. UMWELT & GESELLSCHAFT (15)
+      { word: 'der Müll', base: 'müll', level: 'A', field: 'Umwelt & Gesellschaft', es: 'la basura', assoc: ['abfall', 'recycling', 'plastik', 'tonne', 'umwelt', 'sauber', 'trennen', 'wegwerfen'], antonyms: [] },
+      { word: 'das Gesetz', base: 'gesetz', level: 'B', field: 'Umwelt & Gesellschaft', es: 'la ley', assoc: ['recht', 'regeln', 'staat', 'polizei', 'gericht', 'verboten', 'erlaubt', 'parlament', 'pflicht'], antonyms: [] },
+      { word: 'der Umweltschutz', base: 'umweltschutz', level: 'B', field: 'Umwelt & Gesellschaft', es: 'la protección medioambiental', assoc: ['natur', 'klima', 'müll', 'recycling', 'energie', 'erde', 'verschmutzung', 'nachhaltig', 'zukunft'], antonyms: ['verschmutzung'] },
+      { word: 'der Klimawandel', base: 'klimawandel', level: 'B', field: 'Umwelt & Gesellschaft', es: 'el cambio climático', assoc: ['wetter', 'umwelt', 'erde', 'temperatur', 'eis', 'wärme', 'co2', 'zukunft', 'natur'], antonyms: [] },
+      { word: 'die Energie', base: 'energie', level: 'B', field: 'Umwelt & Gesellschaft', es: 'la energía', assoc: ['strom', 'solar', 'wind', 'sparen', 'kraft', 'umwelt', 'akku', 'wärme', 'atom'], antonyms: [] },
+      { word: 'die Gesellschaft', base: 'gesellschaft', level: 'B', field: 'Umwelt & Gesellschaft', es: 'la sociedad', assoc: ['menschen', 'kultur', 'staat', 'zusammenleben', 'politik', 'sozial', 'gemeinschaft', 'bürger'], antonyms: [] },
+      { word: 'die Demokratie', base: 'demokratie', level: 'B', field: 'Umwelt & Gesellschaft', es: 'la democracia', assoc: ['wahl', 'wählen', 'politik', 'freiheit', 'bürger', 'parlament', 'recht', 'meinung', 'staat'], antonyms: ['diktatur'] },
+      { word: 'das Recycling', base: 'recycling', level: 'B', field: 'Umwelt & Gesellschaft', es: 'el reciclaje', assoc: ['müll', 'umwelt', 'plastik', 'papier', 'glas', 'wiederverwerten', 'trennen', 'nachhaltig'], antonyms: [] },
+      { word: 'die Wahl', base: 'wahl', level: 'B', field: 'Umwelt & Gesellschaft', es: 'la elección / votación', assoc: ['wählen', 'politik', 'demokratie', 'partei', 'stimme', 'bürger', 'parlament', 'entscheidung'], antonyms: [] },
+      { word: 'nachhaltig', base: 'nachhaltig', level: 'B', field: 'Umwelt & Gesellschaft', es: 'sostenible', assoc: ['umwelt', 'natur', 'zukunft', 'ökologisch', 'sparen', 'recycling', 'energie', 'grün'], antonyms: [] },
+      { word: 'die Freiheit', base: 'freiheit', level: 'B', field: 'Umwelt & Gesellschaft', es: 'la libertad', assoc: ['recht', 'demokratie', 'frei', 'unabhängig', 'meinung', 'grenze', 'menschenrechte'], antonyms: ['gefängnis', 'zwang'] },
+      { word: 'die Steuer', base: 'steuer', level: 'B', field: 'Umwelt & Gesellschaft', es: 'el impuesto', assoc: ['geld', 'staat', 'gehalt', 'bezahlen', 'finanzamt', 'prozent', 'einkommen', 'wirtschaft'], antonyms: [] },
+      { word: 'die Gleichberechtigung', base: 'gleichberechtigung', level: 'B', field: 'Umwelt & Gesellschaft', es: 'la igualdad de derechos', assoc: ['recht', 'frau', 'mann', 'gesellschaft', 'fair', 'chancen', 'gerechtigkeit', 'gleich'], antonyms: ['diskriminierung'] },
+      { word: 'die Verschmutzung', base: 'verschmutzung', level: 'B', field: 'Umwelt & Gesellschaft', es: 'la contaminación', assoc: ['umwelt', 'müll', 'abgase', 'plastik', 'luft', 'wasser', 'auto', 'schmutzig', 'klima'], antonyms: ['sauberkeit', 'umweltschutz'] },
+      { word: 'der Frieden', base: 'frieden', level: 'B', field: 'Umwelt & Gesellschaft', es: 'la paz', assoc: ['welt', 'harmonie', 'ruhe', 'sicherheit', 'zusammen', 'freiheit', 'diplomatie'], antonyms: ['krieg', 'streit'] }
+    ];
+
+    /**
+     * ============================================================================
+     * 3. ESTADO GLOBAL Y PERSISTENCIA EN LOCALSTORAGE
+     * ============================================================================
+     */
+    const ARCADE_MAX_STACK = 10;
+    const ARCADE_INIT_STACK = 6;
+    const BLOCKS_COLS = 5;
+    const BLOCKS_ROWS = 8;
+    const BASE_TURN_MS = 14000;
+
+    const STORAGE_KEY = 'semantris_deutsch_studio_v2';
+
+    let savedRecords = {
+      bestArcade: 0,
+      bestBlocks: 0,
+      theme: 'dark'
+    };
+
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) savedRecords = { ...savedRecords, ...JSON.parse(raw) };
+    } catch (e) {}
+
+    function persistRecords() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(savedRecords));
+      } catch (e) {}
+    }
+
+    let state = {
+      gameMode: 'arcade', // 'arcade' | 'blocks'
+      level: 'A',         // 'A' | 'B' | 'ALL'
+      pace: 'timed',      // 'timed' | 'zen'
+      soundOn: true,
+      theme: savedRecords.theme || 'dark',
+      paused: false,
+      gameOver: false,
+      isAnimating: false,
+      score: 0,
+      combo: 1,
+      maxCombo: 1,
+      clearedCount: 0,
+      speedLevel: 1,
+      turnRemaining: BASE_TURN_MS,
+      lastFrameTime: performance.now(),
+      uid: 1,
+      // Estado específico Arcade
+      stack: [],
+      targetId: null,
+      // Estado específico Blocks (matriz [row][col] donde row 0 es arriba, row 7 abajo)
+      grid: [],
+      // Cuaderno de vocabulario de la sesión (Map por base)
+      vocabLog: new Map()
+    };
+
+    /**
+     * ============================================================================
+     * 4. SINTETIZADOR DE AUDIO (WEB AUDIO API) + PRONUNCIACIÓN ALEMANA (TTS)
+     * ============================================================================
+     */
+    const SoundEngine = (() => {
+      let audioCtx = null;
+      function ctx() {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (AC) audioCtx = new AC();
+        }
+        return audioCtx;
+      }
+
+      function tone(freq, type = 'sine', dur = 0.14, vol = 0.08, delay = 0) {
+        if (!state.soundOn) return;
+        try {
+          const c = ctx();
+          if (!c) return;
+          if (c.state === 'suspended') c.resume();
+          const osc = c.createOscillator();
+          const gain = c.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, c.currentTime + delay);
+          gain.gain.setValueAtTime(vol, c.currentTime + delay);
+          gain.gain.exponentialRampToValueAtTime(0.001, c.currentTime + delay + dur);
+          osc.connect(gain);
+          gain.connect(c.destination);
+          osc.start(c.currentTime + delay);
+          osc.stop(c.currentTime + delay + dur);
+        } catch (e) {}
+      }
+
+      return {
+        hit(combo = 1) {
+          const f = 440 + Math.min(combo, 10) * 32;
+          tone(f, 'triangle', 0.14, 0.1, 0);
+          tone(f * 1.25, 'triangle', 0.16, 0.1, 0.06);
+          tone(f * 1.5, 'sine', 0.24, 0.11, 0.12);
+        },
+        chain(step = 1) {
+          const f = 520 + step * 90;
+          tone(f, 'sine', 0.18, 0.11, 0);
+          tone(f * 1.33, 'triangle', 0.22, 0.11, 0.08);
+        },
+        miss() {
+          tone(210, 'sawtooth', 0.15, 0.06, 0);
+          tone(170, 'sawtooth', 0.22, 0.06, 0.09);
+        },
+        drop() {
+          tone(290, 'sine', 0.07, 0.035, 0);
+        },
+        over() {
+          tone(330, 'sawtooth', 0.24, 0.08, 0);
+          tone(260, 'sawtooth', 0.24, 0.08, 0.18);
+          tone(185, 'sawtooth', 0.45, 0.09, 0.36);
+        }
+      };
+    })();
+
+    // Pronunciación en alemán usando Web Speech API (de-DE)
+    function speakGerman(text, rate = 1.0) {
+      if (!('speechSynthesis' in window)) return;
+      try {
+        window.speechSynthesis.cancel();
+        const utter = new SpeechSynthesisUtterance(text);
+        utter.lang = 'de-DE';
+        utter.rate = rate;
+        const voices = window.speechSynthesis.getVoices();
+        const deVoice = voices.find(v => v.lang.toLowerCase().startsWith('de'));
+        if (deVoice) utter.voice = deVoice;
+        window.speechSynthesis.speak(utter);
+      } catch (e) {}
+    }
+
+    function speakTargetWord(rate = 1.0) {
+      if (state.gameMode === 'arcade') {
+        const target = state.stack.find(b => b.id === state.targetId);
+        if (target) speakGerman(target.data.word, rate);
+      } else {
+        // En modo Blocks pronuncia una de las palabras activas en el tablero
+        const wordCells = [];
+        for (let r = 0; r < BLOCKS_ROWS; r++) {
+          for (let c = 0; c < BLOCKS_COLS; c++) {
+            if (state.grid[r][c] && state.grid[r][c].data) wordCells.push(state.grid[r][c].data.word);
+          }
+        }
+        if (wordCells.length > 0) {
+          speakGerman(wordCells[0], rate);
+        }
+      }
+      document.getElementById('clueInput').focus();
+    }
+
+    /**
+     * ============================================================================
+     * 5. MOTOR DE SIMILITUD SEMÁNTICA EN ALEMÁN + EXPLICACIÓN PARA RADAR
+     * ============================================================================
+     */
+
+    // Normaliza texto alemán: convierte ae->ä, oe->ö, ue->ü opcionalmente y quita artículos
+    function normalizeGerman(str, convertDigraphs = true) {
+      let s = str
+        .toLowerCase()
+        .trim()
+        .replace(/^(der|die|das|ein|eine|einen|einem|einer|den|dem|des)\s+/i, '')
+        .replace(/[.,!?¡¿"“”'()]/g, '');
+
+      if (convertDigraphs) {
+        // Preservar palabras reales con ae/oe/ue como "abenteuer", "neue", "zuerst", "euer"
+        const exceptions = ['neue', 'neuen', 'neuer', 'neues', 'euer', 'eure', 'abenteuer', 'zuerst', 'feuer', 'teuer', 'steuer', 'mauer', 'bauer', 'dauer', 'sauer', 'trauer'];
+        if (!exceptions.includes(s)) {
+          s = s.replace(/ae/g, 'ä').replace(/oe/g, 'ö').replace(/ue/g, 'ü');
+        }
+      }
+      return s;
+    }
+
+    function getGermanStems(word) {
+      const clean = normalizeGerman(word, true);
+      const stems = new Set([clean]);
+      const suffixes = ['ung', 'keit', 'heit', 'schaft', 'lich', 'isch', 'en', 'er', 'es', 'em', 'e', 'n', 's', 't'];
+      for (const suf of suffixes) {
+        if (clean.length > suf.length + 2 && clean.endsWith(suf)) {
+          stems.add(clean.slice(0, -suf.length));
+        }
+      }
+      const plain = clean.replace(/ä/g, 'a').replace(/ö/g, 'o').replace(/ü/g, 'u').replace(/ß/g, 'ss');
+      stems.add(plain);
+      return Array.from(stems);
+    }
+
+    function isInputIdenticalToBoard(rawInput) {
+      const clean = normalizeGerman(rawInput, true);
+      if (!clean) return false;
+      if (state.gameMode === 'arcade') {
+        return state.stack.some(b => {
+          const base = normalizeGerman(b.data.base, true);
+          const full = normalizeGerman(b.data.word, true);
+          return clean === base || clean === full;
+        });
+      } else {
+        for (let r = 0; r < BLOCKS_ROWS; r++) {
+          for (let c = 0; c < BLOCKS_COLS; c++) {
+            const cell = state.grid[r][c];
+            if (cell && cell.data) {
+              const base = normalizeGerman(cell.data.base, true);
+              const full = normalizeGerman(cell.data.word, true);
+              if (clean === base || clean === full) return true;
+            }
+          }
+        }
+        return false;
+      }
+    }
+
+    /**
+     * Evalúa afinidad semántica y devuelve { score: 0..99, reason: string, tag: string }
+     */
+    function evaluateSemanticLink(rawClue, blockData) {
+      const clue = normalizeGerman(rawClue, true);
+      if (!clue || clue.length < 2) {
+        return { score: 0, reason: 'Entrada demasiado corta', tag: 'Sin conexión' };
+      }
+
+      const clueStems = getGermanStems(clue);
+      const targetBase = normalizeGerman(blockData.base, true);
+      const targetStems = getGermanStems(targetBase);
+
+      let best = { score: 0, reason: 'Sin relación directa detectada', tag: 'Baja afinidad' };
+
+      // A. Antónimos directos (muy valorados en Semantris)
+      if (blockData.antonyms && blockData.antonyms.length > 0) {
+        const matchedAnt = blockData.antonyms.find(ant => {
+          const cleanAnt = normalizeGerman(ant, true);
+          return clue === cleanAnt || clueStems.includes(cleanAnt);
+        });
+        if (matchedAnt) {
+          best = {
+            score: 94,
+            reason: `Antónimo directo de "${blockData.word}" (${matchedAnt})`,
+            tag: 'Antónimo (Gegenteil)'
+          };
+        }
+      }
+
+      // B. Palabra compuesta (Kompositum) o raíz compartida
+      if (clue.length >= 4 && targetBase.length >= 4) {
+        if (targetBase.includes(clue) || clue.includes(targetBase)) {
+          if (91 > best.score) {
+            best = {
+              score: 91,
+              reason: `Palabra compuesta / raíz compartida con "${blockData.word}"`,
+              tag: 'Kompositum / Raíz'
+            };
+          }
+        } else {
+          for (const cs of clueStems) {
+            if (cs.length >= 4 && targetBase.includes(cs) && 85 > best.score) {
+              best = {
+                score: 85,
+                reason: `Raíz morfológica "${cs}-" presente en "${blockData.word}"`,
+                tag: 'Kompositum / Raíz'
+              };
+            }
+          }
+          for (const ts of targetStems) {
+            if (ts.length >= 4 && clue.includes(ts) && 85 > best.score) {
+              best = {
+                score: 85,
+                reason: `Contiene la raíz de "${blockData.word}" (${ts}-)`,
+                tag: 'Kompositum / Raíz'
+              };
+            }
+          }
+        }
+      }
+
+      // C. Asociación directa o sinónimo en diccionario léxico
+      blockData.assoc.forEach((assocWord, idx) => {
+        const cleanAssoc = normalizeGerman(assocWord, true);
+        const assocStems = getGermanStems(cleanAssoc);
+        const posBonus = Math.max(0, 11 - idx);
+
+        if (clue === cleanAssoc) {
+          const s = Math.min(98, 86 + posBonus);
+          if (s > best.score) {
+            best = {
+              score: s,
+              reason: `Asociación léxica directa con "${blockData.word}" (${blockData.es})`,
+              tag: 'Sinónimo / Asociación directa'
+            };
+          }
+        } else {
+          const stemMatch = clueStems.some(cs =>
+            cs.length >= 3 && assocStems.some(as => as === cs || (as.length >= 4 && cs.length >= 4 && (as.startsWith(cs) || cs.startsWith(as))))
+          );
+          if (stemMatch) {
+            const s = Math.min(92, 76 + Math.floor(posBonus * 0.8));
+            if (s > best.score) {
+              best = {
+                score: s,
+                reason: `Familia léxica de "${assocWord}" vinculada a "${blockData.word}"`,
+                tag: 'Familia léxica'
+              };
+            }
+          }
+
+          if (clue.length >= 4 && cleanAssoc.length >= 5 && (cleanAssoc.includes(clue) || clue.includes(cleanAssoc))) {
+            const s = Math.min(90, 75 + Math.floor(posBonus * 0.7));
+            if (s > best.score) {
+              best = {
+                score: s,
+                reason: `Compuesto relacionado ("${assocWord}") con "${blockData.word}"`,
+                tag: 'Kompositum asociado'
+              };
+            }
+          }
+        }
+      });
+
+      // D. Mismo Campo Semántico (Wortfeld)
+      const wf = WORTFELDER[blockData.field];
+      if (wf) {
+        const kwMatch = wf.keywords.some(kw => {
+          const ckw = normalizeGerman(kw, true);
+          return clue === ckw || clueStems.includes(ckw);
+        });
+        if (kwMatch) {
+          if (best.score > 0) {
+            best.score = Math.min(99, best.score + 3);
+          } else {
+            best = {
+              score: 56,
+              reason: `Pertenece al mismo campo temático: ${wf.label}`,
+              tag: `Wortfeld: ${wf.short}`
+            };
+          }
+        }
+      }
+
+      // E. Conexión secundaria dentro del mismo Wortfeld en la base de datos
+      if (best.score === 0) {
+        const secondary = VOCAB_DB.some(entry =>
+          entry.field === blockData.field &&
+          (normalizeGerman(entry.base, true) === clue || entry.assoc.some(a => normalizeGerman(a, true) === clue))
+        );
+        if (secondary) {
+          best = {
+            score: 36,
+            reason: `Conexión temática indirecta dentro de ${blockData.field}`,
+            tag: `Wortfeld: ${wf ? wf.short : blockData.field}`
+          };
+        }
+      }
+
+      if (best.score > 0) {
+        best.score = Math.min(99, best.score + (targetBase.charCodeAt(0) % 3));
+      }
+
+      return best;
+    }
+
+    /**
+     * ============================================================================
+     * 6. GESTIÓN DE VOCABULARIO Y CUADERNO DE REPASO
+     * ============================================================================
+     */
+    function getFilteredVocabPool() {
+      if (state.level === 'A') return VOCAB_DB.filter(v => v.level === 'A');
+      if (state.level === 'B') return VOCAB_DB.filter(v => v.level === 'B');
+      return VOCAB_DB;
+    }
+
+    function registerWordInLog(vocabItem, status = 'SEEN', clueUsed = '') {
+      const existing = state.vocabLog.get(vocabItem.base);
+      if (!existing) {
+        state.vocabLog.set(vocabItem.base, {
+          word: vocabItem.word,
+          es: vocabItem.es,
+          field: vocabItem.field,
+          level: vocabItem.level,
+          status: status, // 'HIT' | 'MISS' | 'SEEN'
+          clue: clueUsed
+        });
+      } else {
+        if (status === 'HIT') {
+          existing.status = 'HIT';
+          if (clueUsed) existing.clue = clueUsed;
+        } else if (status === 'MISS' && existing.status !== 'HIT') {
+          existing.status = 'MISS';
+        }
+      }
+    }
+
+    /**
+     * ============================================================================
+     * 7. LÓGICA DEL MODO ARCADE (CON ANIMACIÓN FLIP SUAVE)
+     * ============================================================================
+     */
+    function createArcadeBlock(isNew = false) {
+      const pool = getFilteredVocabPool();
+      const activeBases = new Set(state.stack.map(b => b.data.base));
+      const candidates = pool.filter(v => !activeBases.has(v.base));
+      const src = candidates.length > 0 ? candidates : pool;
+      const picked = src[Math.floor(Math.random() * src.length)];
+      registerWordInLog(picked, 'SEEN');
+
+      return {
+        id: state.uid++,
+        data: picked,
+        lastEval: null,
+        isNew,
+        destroying: false
+      };
+    }
+
+    function pickNewArcadeTarget() {
+      const alive = state.stack.filter(b => !b.destroying);
+      if (alive.length === 0) {
+        state.targetId = null;
+        return;
+      }
+      const chosen = alive[Math.floor(Math.random() * alive.length)];
+      state.targetId = chosen.id;
+      document.getElementById('smartHintBox').classList.add('hidden');
+    }
+
+    function dropArcadeBlock() {
+      if (state.paused || state.gameOver) return;
+      if (state.stack.length >= ARCADE_MAX_STACK) {
+        endGame();
+        return;
+      }
+
+      const blk = createArcadeBlock(true);
+      state.stack.unshift(blk);
+      SoundEngine.drop();
+
+      if (!state.targetId || !state.stack.some(b => b.id === state.targetId)) {
+        pickNewArcadeTarget();
+      }
+
+      renderArcadeBoard(false, true);
+      updateDashboardHUD();
+
+      if (state.stack.length >= ARCADE_MAX_STACK) {
+        setTimeout(() => {
+          if (state.stack.length >= ARCADE_MAX_STACK && !state.gameOver) endGame();
+        }, 420);
+      }
+    }
+
+    function processArcadeClue(rawClue) {
+      state.isAnimating = true;
+
+      // Capturar posiciones previas para animación FLIP
+      const prevRects = new Map();
+      state.stack.forEach(b => {
+        const el = document.getElementById(`arc-blk-${b.id}`);
+        if (el) prevRects.set(b.id, el.getBoundingClientRect().top);
+      });
+
+      // Evaluar afinidad
+      state.stack.forEach(b => {
+        b.isNew = false;
+        b.lastEval = evaluateSemanticLink(rawClue, b.data);
+      });
+
+      // Ordenar de mayor a menor afinidad
+      state.stack.sort((a, b) => b.lastEval.score - a.lastEval.score);
+
+      renderArcadeBoard(true, false);
+
+      // Aplicar desplazamiento FLIP suave
+      requestAnimationFrame(() => {
+        state.stack.forEach(b => {
+          const el = document.getElementById(`arc-blk-${b.id}`);
+          const oldTop = prevRects.get(b.id);
+          if (el && oldTop !== undefined) {
+            const newTop = el.getBoundingClientRect().top;
+            const deltaY = oldTop - newTop;
+            if (Math.abs(deltaY) > 1) {
+              el.style.transform = `translateY(${deltaY}px)`;
+              el.style.transition = 'none';
+              requestAnimationFrame(() => {
+                el.style.transition = 'transform 0.48s cubic-bezier(0.22, 1, 0.36, 1)';
+                el.style.transform = '';
+              });
+            }
+          }
+        });
+      });
+
+      const targetIdx = state.stack.findIndex(b => b.id === state.targetId);
+      const targetBlk = state.stack[targetIdx];
+      const evalObj = targetBlk ? targetBlk.lastEval : { score: 0, reason: 'No encontrado', tag: 'Sin conexión' };
+
+      // Actualizar Radar Semántico con la evaluación del bloque objetivo
+      updateSemanticRadar(rawClue, targetBlk ? targetBlk.data : null, evalObj, targetIdx + 1);
+
+      const isSuccess = targetBlk && targetIdx <= 1 && evalObj.score >= 36;
+
+      if (isSuccess) {
+        const targetField = targetBlk.data.field;
+        const destroySet = new Set([targetIdx]);
+
+        let up = targetIdx - 1;
+        while (up >= 0 && state.stack[up].data.field === targetField) {
+          destroySet.add(up);
+          up--;
+        }
+        let down = targetIdx + 1;
+        while (down < state.stack.length && state.stack[down].data.field === targetField) {
+          destroySet.add(down);
+          down++;
+        }
+
+        const destroyedList = Array.from(destroySet).map(i => state.stack[i]);
+        const pts = (destroyedList.length * 100 + (targetIdx === 0 ? 50 : 0)) * state.combo;
+
+        state.score += pts;
+        state.clearedCount += destroyedList.length;
+
+        destroyedList.forEach(b => {
+          b.destroying = true;
+          registerWordInLog(b.data, 'HIT', rawClue);
+          const el = document.getElementById(`arc-blk-${b.id}`);
+          if (el) emitParticlesAtRect(el.getBoundingClientRect(), WORTFELDER[b.data.field].hex);
+        });
+
+        SoundEngine.hit(state.combo);
+        if (state.combo >= 3 || destroyedList.length >= 3) triggerBoardShake();
+
+        setFeedback(`✨ Treffer! "${rawClue}" → +${pts} pts (${destroyedList.length} ${destroyedList.length === 1 ? 'bloque' : 'bloques'} • Combo x${state.combo})`, 'text-emerald-400');
+
+        state.combo = Math.min(12, state.combo + 1);
+        if (state.combo > state.maxCombo) state.maxCombo = state.combo;
+        updateSpeedProgression();
+        checkAndSaveHighScore();
+
+        renderArcadeBoard(true, false);
+        updateDashboardHUD();
+
+        setTimeout(() => {
+          state.stack = state.stack.filter(b => !b.destroying);
+          state.stack.forEach(b => (b.lastEval = null));
+          while (state.stack.length < 4) {
+            state.stack.unshift(createArcadeBlock(true));
+          }
+          pickNewArcadeTarget();
+          state.turnRemaining = getCurrentTurnDuration();
+          state.isAnimating = false;
+          renderArcadeBoard(false, true);
+          updateDashboardHUD();
+        }, 520);
+      } else {
+        if (targetBlk) registerWordInLog(targetBlk.data, 'MISS');
+        state.combo = 1;
+        SoundEngine.miss();
+        setFeedback(`❌ "${rawClue}" dejó el objetivo en #${targetIdx + 1} (${evalObj.score}%). ¡Cae un nuevo bloque!`, 'text-rose-400');
+        updateDashboardHUD();
+
+        setTimeout(() => {
+          state.stack.forEach(b => (b.lastEval = null));
+          state.isAnimating = false;
+          state.turnRemaining = getCurrentTurnDuration();
+          dropArcadeBlock();
+        }, 720);
+      }
+    }
+
+    function renderArcadeBoard(showScores = false, animateNew = false) {
+      const container = document.getElementById('arcadeContainer');
+      container.innerHTML = '';
+
+      state.stack.forEach((blk, idx) => {
+        const wf = WORTFELDER[blk.data.field];
+        const isTarget = blk.id === state.targetId;
+
+        const row = document.createElement('div');
+        row.id = `arc-blk-${blk.id}`;
+        row.className = [
+          'word-block w-full rounded-2xl px-3.5 py-2.5 border flex items-center justify-between gap-2 select-none',
+          wf.bg,
+          isTarget ? 'border-amber-400 target-active bg-slate-900/90 text-white' : wf.border,
+          animateNew && blk.isNew ? 'anim-enter' : '',
+          blk.destroying ? 'anim-destroy' : ''
+        ].join(' ');
+
+        const left = `
+          <div class="flex items-center gap-2.5 min-w-0">
+            ${
+              isTarget
+                ? `<span class="px-2 py-0.5 rounded-lg bg-amber-400 text-slate-950 font-black text-[11px] tracking-wide shrink-0 shadow">➔ ZIEL</span>`
+                : `<span class="w-5 text-center mono text-xs font-bold opacity-60 shrink-0">#${idx + 1}</span>`
+            }
+            <div class="truncate">
+              <span class="font-extrabold text-sm sm:text-base tracking-tight">${blk.data.word}</span>
+            </div>
+          </div>
+        `;
+
+        let right = '';
+        if (showScores && blk.lastEval !== null) {
+          const sc = blk.lastEval.score;
+          const badgeCls =
+            sc >= 70
+              ? 'bg-emerald-500/25 text-emerald-300 border-emerald-400/50'
+              : sc >= 36
+              ? 'bg-amber-500/25 text-amber-300 border-amber-400/50'
+              : 'bg-slate-800/70 text-slate-400 border-slate-700';
+
+          right = `
+            <div class="flex items-center gap-2 shrink-0">
+              <div class="w-14 h-1.5 bg-slate-950/60 rounded-full overflow-hidden hidden sm:block">
+                <div class="h-full bg-amber-400" style="width: ${sc}%"></div>
+              </div>
+              <span class="mono text-xs font-black px-2 py-0.5 rounded-lg border ${badgeCls}">${sc}%</span>
+            </div>
+          `;
+        } else {
+          right = `
+            <span class="text-[10px] font-bold px-2 py-0.5 rounded-lg ${wf.pill} shrink-0">
+              ${wf.short}
+            </span>
+          `;
+        }
+
+        row.innerHTML = left + right;
+        container.appendChild(row);
+      });
+    }
+
+    /**
+     * ============================================================================
+     * 8. LÓGICA DEL MODO BLOCKS (TETRIS SEMÁNTICO 5x8 CON REACCIONES EN CADENA)
+     * ============================================================================
+     */
+    const BLOCKS_COLORS = [
+      { key: 'Essen & Trinken', bg: 'bg-rose-500/30', border: 'border-rose-400/70', hex: '#fb7185' },
+      { key: 'Reisen & Verkehr', bg: 'bg-sky-500/30', border: 'border-sky-400/70', hex: '#38bdf8' },
+      { key: 'Natur & Wetter', bg: 'bg-emerald-500/30', border: 'border-emerald-400/70', hex: '#34d399' },
+      { key: 'Arbeit & Beruf', bg: 'bg-indigo-500/30', border: 'border-indigo-400/70', hex: '#818cf8' },
+      { key: 'Zeit & Alltag', bg: 'bg-amber-500/30', border: 'border-amber-400/70', hex: '#fbbf24' }
+    ];
+
+    function initBlocksGrid() {
+      state.grid = Array.from({ length: BLOCKS_ROWS }, () => Array(BLOCKS_COLS).fill(null));
+      // Llenar las 4 filas inferiores
+      for (let r = BLOCKS_ROWS - 4; r < BLOCKS_ROWS; r++) {
+        spawnBlocksRowAt(r, true);
+      }
+    }
+
+    function spawnBlocksRowAt(rowIdx, allowWords = true) {
+      const pool = getFilteredVocabPool();
+      // Elegir 1 o 2 columnas en esta fila que tendrán palabra activa
+      const wordCols = new Set();
+      if (allowWords) {
+        wordCols.add(Math.floor(Math.random() * BLOCKS_COLS));
+        if (Math.random() > 0.45) {
+          wordCols.add(Math.floor(Math.random() * BLOCKS_COLS));
+        }
+      }
+
+      for (let c = 0; c < BLOCKS_COLS; c++) {
+        const colorObj = BLOCKS_COLORS[Math.floor(Math.random() * BLOCKS_COLORS.length)];
+        let vocabData = null;
+
+        if (wordCols.has(c)) {
+          const sameFieldPool = pool.filter(v => v.field === colorObj.key);
+          const source = sameFieldPool.length > 0 ? sameFieldPool : pool;
+          vocabData = source[Math.floor(Math.random() * source.length)];
+          registerWordInLog(vocabData, 'SEEN');
+        }
+
+        state.grid[rowIdx][c] = {
+          id: state.uid++,
+          colorKey: colorObj.key,
+          bg: colorObj.bg,
+          border: colorObj.border,
+          hex: colorObj.hex,
+          data: vocabData,
+          destroying: false,
+          isNew: true
+        };
+      }
+    }
+
+    function pushBlocksWaveFromBottom() {
+      if (state.paused || state.gameOver) return;
+
+      // Comprobar si la fila superior (0) tiene algún bloque
+      if (state.grid[0].some(cell => cell !== null)) {
+        endGame();
+        return;
+      }
+
+      // Desplazar todo 1 fila hacia arriba
+      for (let r = 0; r < BLOCKS_ROWS - 1; r++) {
+        state.grid[r] = state.grid[r + 1];
+      }
+      state.grid[BLOCKS_ROWS - 1] = Array(BLOCKS_COLS).fill(null);
+      spawnBlocksRowAt(BLOCKS_ROWS - 1, true);
+
+      SoundEngine.drop();
+      renderBlocksGrid();
+      updateDashboardHUD();
+    }
+
+    function processBlocksClue(rawClue) {
+      state.isAnimating = true;
+
+      // Buscar todas las celdas con palabra y encontrar la de mayor afinidad
+      let bestMatch = null;
+
+      for (let r = 0; r < BLOCKS_ROWS; r++) {
+        for (let c = 0; c < BLOCKS_COLS; c++) {
+          const cell = state.grid[r][c];
+          if (cell && cell.data) {
+            cell.isNew = false;
+            const ev = evaluateSemanticLink(rawClue, cell.data);
+            if (!bestMatch || ev.score > bestMatch.eval.score) {
+              bestMatch = { r, c, cell, eval: ev };
+            }
+          }
+        }
+      }
+
+      if (!bestMatch || bestMatch.eval.score < 36) {
+        updateSemanticRadar(rawClue, bestMatch ? bestMatch.cell.data : null, bestMatch ? bestMatch.eval : { score: 0, reason: 'Ningún bloque superó el umbral de afinidad', tag: 'Sin conexión' }, null);
+        state.combo = 1;
+        SoundEngine.miss();
+        setFeedback(`❌ "${rawClue}" no conectó con ningún bloque activo (${bestMatch ? bestMatch.eval.score : 0}%). ¡Sube una fila!`, 'text-rose-400');
+        updateDashboardHUD();
+
+        setTimeout(() => {
+          state.isAnimating = false;
+          state.turnRemaining = getCurrentTurnDuration();
+          pushBlocksWaveFromBottom();
+        }, 680);
+        return;
+      }
+
+      // Acierto: actualizar radar y hacer Flood-Fill del color conectado
+      updateSemanticRadar(rawClue, bestMatch.cell.data, bestMatch.eval, 1);
+      registerWordInLog(bestMatch.cell.data, 'HIT', rawClue);
+
+      const targetColor = bestMatch.cell.colorKey;
+      const visited = new Set();
+      const group = [];
+      const queue = [[bestMatch.r, bestMatch.c]];
+
+      while (queue.length > 0) {
+        const [cr, cc] = queue.shift();
+        const key = `${cr},${cc}`;
+        if (visited.has(key)) continue;
+        visited.add(key);
+
+        const current = state.grid[cr]?.[cc];
+        if (!current || current.colorKey !== targetColor) continue;
+
+        group.push({ r: cr, c: cc, cell: current });
+
+        const dirs = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+        for (const [dr, dc] of dirs) {
+          const nr = cr + dr;
+          const nc = cc + dc;
+          if (nr >= 0 && nr < BLOCKS_ROWS && nc >= 0 && nc < BLOCKS_COLS) {
+            queue.push([nr, nc]);
+          }
+        }
+      }
+
+      // Destruir grupo conectado
+      const pts = group.length * 75 * state.combo;
+      state.score += pts;
+      state.clearedCount += group.length;
+
+      group.forEach(({ r, c, cell }) => {
+        cell.destroying = true;
+        if (cell.data) registerWordInLog(cell.data, 'HIT', rawClue);
+        const domCell = document.getElementById(`blk-cell-${r}-${c}`);
+        if (domCell) emitParticlesAtRect(domCell.getBoundingClientRect(), cell.hex);
+      });
+
+      SoundEngine.hit(state.combo);
+      if (group.length >= 4 || state.combo >= 3) triggerBoardShake();
+
+      setFeedback(`🧱 ¡Grupo de ${group.length} bloques eliminado con "${rawClue}"! +${pts} pts (Combo x${state.combo})`, 'text-emerald-400');
+
+      state.combo = Math.min(12, state.combo + 1);
+      if (state.combo > state.maxCombo) state.maxCombo = state.combo;
+      updateSpeedProgression();
+      checkAndSaveHighScore();
+
+      renderBlocksGrid();
+      updateDashboardHUD();
+
+      // Aplicar gravedad y comprobar reacciones en cadena (grupos de >= 4 del mismo color)
+      setTimeout(() => {
+        for (const { r, c } of group) {
+          state.grid[r][c] = null;
+        }
+        applyBlocksGravity();
+        renderBlocksGrid();
+
+        setTimeout(() => {
+          runBlocksChainReactions(1);
+        }, 280);
+      }, 420);
+    }
+
+    function applyBlocksGravity() {
+      for (let c = 0; c < BLOCKS_COLS; c++) {
+        const colItems = [];
+        for (let r = BLOCKS_ROWS - 1; r >= 0; r--) {
+          if (state.grid[r][c] !== null) {
+            colItems.push(state.grid[r][c]);
+          }
+        }
+        for (let r = BLOCKS_ROWS - 1; r >= 0; r--) {
+          const idx = BLOCKS_ROWS - 1 - r;
+          state.grid[r][c] = idx < colItems.length ? colItems[idx] : null;
+        }
+      }
+    }
+
+    function runBlocksChainReactions(chainStep) {
+      const visited = new Set();
+      const autoGroups = [];
+
+      for (let r = 0; r < BLOCKS_ROWS; r++) {
+        for (let c = 0; c < BLOCKS_COLS; c++) {
+          const cell = state.grid[r][c];
+          const key = `${r},${c}`;
+          if (!cell || visited.has(key)) continue;
+
+          const group = [];
+          const q = [[r, c]];
+          while (q.length > 0) {
+            const [cr, cc] = q.shift();
+            const k = `${cr},${cc}`;
+            if (visited.has(k)) continue;
+            visited.add(k);
+            const cur = state.grid[cr]?.[cc];
+            if (!cur || cur.colorKey !== cell.colorKey) continue;
+            group.push({ r: cr, c: cc, cell: cur });
+
+            [[-1, 0], [1, 0], [0, -1], [0, 1]].forEach(([dr, dc]) => {
+              const nr = cr + dr, nc = cc + dc;
+              if (nr >= 0 && nr < BLOCKS_ROWS && nc >= 0 && nc < BLOCKS_COLS) q.push([nr, nc]);
+            });
+          }
+
+          // Si al caer se juntan 4 o más bloques del mismo color, explotan en cadena
+          if (group.length >= 4) {
+            autoGroups.push(group);
+          }
+        }
+      }
+
+      if (autoGroups.length === 0) {
+        // Asegurar que siempre quede al menos 1 palabra en el tablero
+        ensureAtLeastOneWordOnGrid();
+        state.turnRemaining = getCurrentTurnDuration();
+        state.isAnimating = false;
+        renderBlocksGrid();
+        updateDashboardHUD();
+        return;
+      }
+
+      let chainPts = 0;
+      autoGroups.forEach(grp => {
+        chainPts += grp.length * 90 * chainStep;
+        state.clearedCount += grp.length;
+        grp.forEach(({ r, c, cell }) => {
+          cell.destroying = true;
+          const domCell = document.getElementById(`blk-cell-${r}-${c}`);
+          if (domCell) emitParticlesAtRect(domCell.getBoundingClientRect(), cell.hex);
+        });
+      });
+
+      state.score += chainPts;
+      checkAndSaveHighScore();
+      SoundEngine.chain(chainStep);
+      triggerBoardShake();
+      setFeedback(`⚡ ¡Reacción en cadena x${chainStep}! +${chainPts} pts extra`, 'text-cyan-300');
+
+      renderBlocksGrid();
+      updateDashboardHUD();
+
+      setTimeout(() => {
+        autoGroups.forEach(grp => {
+          grp.forEach(({ r, c }) => {
+            state.grid[r][c] = null;
+          });
+        });
+        applyBlocksGravity();
+        renderBlocksGrid();
+        setTimeout(() => runBlocksChainReactions(chainStep + 1), 280);
+      }, 400);
+    }
+
+    function ensureAtLeastOneWordOnGrid() {
+      let hasWord = false;
+      const nonEmpty = [];
+      for (let r = 0; r < BLOCKS_ROWS; r++) {
+        for (let c = 0; c < BLOCKS_COLS; c++) {
+          if (state.grid[r][c]) {
+            nonEmpty.push(state.grid[r][c]);
+            if (state.grid[r][c].data) hasWord = true;
+          }
+        }
+      }
+      if (nonEmpty.length === 0) {
+        for (let r = BLOCKS_ROWS - 3; r < BLOCKS_ROWS; r++) spawnBlocksRowAt(r, true);
+      } else if (!hasWord) {
+        const pick = nonEmpty[Math.floor(Math.random() * nonEmpty.length)];
+        const pool = getFilteredVocabPool();
+        const same = pool.filter(v => v.field === pick.colorKey);
+        const src = same.length > 0 ? same : pool;
+        pick.data = src[Math.floor(Math.random() * src.length)];
+        registerWordInLog(pick.data, 'SEEN');
+      }
+    }
+
+    function renderBlocksGrid() {
+      const gridEl = document.getElementById('blocksGrid');
+      gridEl.innerHTML = '';
+
+      for (let r = 0; r < BLOCKS_ROWS; r++) {
+        for (let c = 0; c < BLOCKS_COLS; c++) {
+          const cell = state.grid[r][c];
+          const div = document.createElement('div');
+          div.id = `blk-cell-${r}-${c}`;
+
+          if (!cell) {
+            div.className = 'h-12 sm:h-13 rounded-xl border border-slate-800/30 bg-slate-950/20';
+          } else {
+            const hasWord = Boolean(cell.data);
+            div.className = [
+              'h-12 sm:h-13 rounded-xl border-2 flex items-center justify-center px-1 text-center select-none transition-all',
+              cell.bg,
+              hasWord ? 'border-white/75 shadow-md font-extrabold text-white' : cell.border,
+              cell.destroying ? 'anim-destroy' : ''
+            ].join(' ');
+
+            if (hasWord) {
+              // Mostrar el sustantivo/verbo limpio para que quepa nítido en la celda
+              const shortWord = cell.data.word.replace(/^(der|die|das)\s+/i, '');
+              div.innerHTML = `<span class="text-[11px] sm:text-xs leading-tight tracking-tight truncate">${shortWord}</span>`;
+              div.title = `${cell.data.word} (${cell.data.field})`;
+            }
+          }
+          gridEl.appendChild(div);
+        }
+      }
+    }
+
+    /**
+     * ============================================================================
+     * 9. RADAR SEMÁNTICO, PISTAS Y HUD
+     * ============================================================================
+     */
+    function updateSemanticRadar(clue, targetData, evalObj, rankPosition) {
+      const badge = document.getElementById('radarBadge');
+      const content = document.getElementById('radarContent');
+
+      const isGood = evalObj.score >= 36 && (rankPosition === null || rankPosition <= 2);
+      badge.textContent = isGood ? `Conexión ${evalObj.score}%` : `Afinidad ${evalObj.score}%`;
+      badge.className = isGood
+        ? 'text-[10px] font-extrabold px-2.5 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-400/40'
+        : 'text-[10px] font-extrabold px-2.5 py-0.5 rounded-md bg-rose-500/20 text-rose-300 border border-rose-400/40';
+
+      const targetLabel = targetData ? `<strong class="text-amber-400">${targetData.word}</strong> <span class="opacity-70">(${targetData.es})</span>` : 'Objetivo';
+
+      content.innerHTML = `
+        <div class="flex items-center justify-between gap-2">
+          <div class="truncate">
+            <span class="px-2 py-0.5 rounded bg-slate-800 text-white font-bold">"${clue}"</span>
+            <span class="mx-1 text-[var(--text-secondary)]">↔</span>
+            ${targetLabel}
+          </div>
+          <span class="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded bg-cyan-500/15 text-cyan-300 shrink-0">
+            ${evalObj.tag}
+          </span>
+        </div>
+
+        <div class="w-full h-2 bg-slate-900 rounded-full overflow-hidden">
+          <div class="h-full transition-all duration-500 ${isGood ? 'bg-gradient-to-r from-emerald-400 to-cyan-400' : 'bg-rose-500'}" style="width: ${evalObj.score}%"></div>
+        </div>
+
+        <div class="text-[11px] text-[var(--text-secondary)] leading-snug">
+          ${evalObj.reason}${rankPosition ? ` • Posición en pila: <strong>#${rankPosition}</strong>` : ''}
+        </div>
+      `;
+    }
+
+    function revealSmartHint() {
+      let target = null;
+      if (state.gameMode === 'arcade') {
+        target = state.stack.find(b => b.id === state.targetId)?.data;
+      } else {
+        for (let r = 0; r < BLOCKS_ROWS && !target; r++) {
+          for (let c = 0; c < BLOCKS_COLS; c++) {
+            if (state.grid[r][c]?.data) {
+              target = state.grid[r][c].data;
+              break;
+            }
+          }
+        }
+      }
+      if (!target) return;
+
+      const wf = WORTFELDER[target.field];
+      const examples = target.assoc.slice(0, 3).join(', ');
+      const box = document.getElementById('smartHintBox');
+      box.innerHTML = `
+        <div class="font-extrabold text-amber-400">💡 Wortfeld: ${wf.label}</div>
+        <div>Traducción de <strong>${target.word}</strong>: <span class="underline">${target.es}</span></div>
+        <div class="text-[var(--text-secondary)]">Ideas en alemán: <em class="text-[var(--text-primary)]">${examples}</em></div>
+      `;
+      box.classList.remove('hidden');
+      document.getElementById('clueInput').focus();
+    }
+
+    function getCurrentHeightCount() {
+      if (state.gameMode === 'arcade') return state.stack.length;
+      let highestOccupied = 0;
+      for (let r = 0; r < BLOCKS_ROWS; r++) {
+        if (state.grid[r].some(cell => cell !== null)) {
+          highestOccupied = BLOCKS_ROWS - r;
+          break;
+        }
+      }
+      return highestOccupied;
+    }
+
+    function updateDashboardHUD() {
+      document.getElementById('statScore').textContent = state.score.toLocaleString('de-DE');
+      const best = state.gameMode === 'arcade' ? savedRecords.bestArcade : savedRecords.bestBlocks;
+      document.getElementById('statBest').textContent = best.toLocaleString('de-DE');
+      document.getElementById('statCombo').textContent = `x${state.combo}`;
+      document.getElementById('statSpeed').textContent = `Nv.${state.speedLevel}`;
+
+      const maxLimit = state.gameMode === 'arcade' ? ARCADE_MAX_STACK : BLOCKS_ROWS;
+      const currentH = getCurrentHeightCount();
+      const pct = Math.min(100, Math.round((currentH / maxLimit) * 100));
+
+      document.getElementById('dangerLabelText').textContent = `Altura de pila (Límite: ${maxLimit})`;
+      document.getElementById('dangerCountText').textContent = `${currentH} / ${maxLimit}`;
+      document.getElementById('dangerProgressBar').style.width = `${pct}%`;
+
+      const dangerBanner = document.getElementById('dangerLineBanner');
+      if (pct >= 80) {
+        dangerBanner.classList.add('danger-zone-alert');
+      } else {
+        dangerBanner.classList.remove('danger-zone-alert');
+      }
+    }
+
+    function updateSpeedProgression() {
+      state.speedLevel = 1 + Math.floor(state.score / 1200);
+    }
+
+    function getCurrentTurnDuration() {
+      return Math.max(6500, BASE_TURN_MS - (state.speedLevel - 1) * 900);
+    }
+
+    function checkAndSaveHighScore() {
+      if (state.gameMode === 'arcade' && state.score > savedRecords.bestArcade) {
+        savedRecords.bestArcade = state.score;
+        persistRecords();
+      } else if (state.gameMode === 'blocks' && state.score > savedRecords.bestBlocks) {
+        savedRecords.bestBlocks = state.score;
+        persistRecords();
+      }
+    }
+
+    function setFeedback(html, colorClass = 'text-slate-300') {
+      const strip = document.getElementById('feedbackStrip');
+      strip.className = `min-h-[30px] mt-2.5 flex items-center justify-center text-xs font-bold text-center px-3 py-1 rounded-xl bg-slate-950/30 border border-[var(--border-color)] ${colorClass}`;
+      strip.innerHTML = html;
+    }
+
+    function triggerBoardShake() {
+      const board = document.getElementById('gameBoardCard');
+      board.classList.remove('shake-board');
+      void board.offsetWidth;
+      board.classList.add('shake-board');
+    }
+
+    /**
+     * ============================================================================
+     * 10. ENTRADA DEL USUARIO Y TECLADO ALEMÁN
+     * ============================================================================
+     */
+    function onSubmitClue(e) {
+      e.preventDefault();
+      if (state.paused || state.gameOver || state.isAnimating) return;
+
+      const input = document.getElementById('clueInput');
+      const rawClue = input.value.trim();
+      if (!rawClue) return;
+
+      if (isInputIdenticalToBoard(rawClue)) {
+        input.classList.remove('shake-input');
+        void input.offsetWidth;
+        input.classList.add('shake-input');
+        SoundEngine.miss();
+        setFeedback('⚠️ Nicht dasselbe Wort! Escribe una palabra asociada, no la misma del tablero.', 'text-amber-400');
+        return;
+      }
+
+      input.value = '';
+      if (state.gameMode === 'arcade') {
+        processArcadeClue(rawClue);
+      } else {
+        processBlocksClue(rawClue);
+      }
+    }
+
+    function insertChar(ch) {
+      const input = document.getElementById('clueInput');
+      const s = input.selectionStart || input.value.length;
+      const e = input.selectionEnd || input.value.length;
+      input.value = input.value.slice(0, s) + ch + input.value.slice(e);
+      input.focus();
+      input.setSelectionRange(s + 1, s + 1);
+    }
+
+    /**
+     * ============================================================================
+     * 11. PARTÍCULAS EN CANVAS Y BUCLE DE TIEMPO
+     * ============================================================================
+     */
+    const pCanvas = document.getElementById('particleCanvas');
+    const pCtx = pCanvas.getContext('2d');
+    const particlePool = [];
+
+    function resizeCanvas() {
+      pCanvas.width = window.innerWidth;
+      pCanvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    function emitParticlesAtRect(rect, colorHex) {
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      for (let i = 0; i < 20; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = 2 + Math.random() * 5.2;
+        particlePool.push({
+          x: cx + (Math.random() - 0.5) * rect.width * 0.65,
+          y: cy,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd - 1.6,
+          r: 2.8 + Math.random() * 3.8,
+          color: i % 3 === 0 ? '#facc15' : colorHex,
+          alpha: 1,
+          decay: 0.024 + Math.random() * 0.015
+        });
+      }
+    }
+
+    function tickParticles() {
+      pCtx.clearRect(0, 0, pCanvas.width, pCanvas.height);
+      for (let i = particlePool.length - 1; i >= 0; i--) {
+        const p = particlePool[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.14;
+        p.alpha -= p.decay;
+        if (p.alpha <= 0) {
+          particlePool.splice(i, 1);
+          continue;
+        }
+        pCtx.globalAlpha = p.alpha;
+        pCtx.fillStyle = p.color;
+        pCtx.beginPath();
+        pCtx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        pCtx.fill();
+      }
+      pCtx.globalAlpha = 1;
+    }
+
+    function mainAnimationLoop(now) {
+      const dt = now - state.lastFrameTime;
+      state.lastFrameTime = now;
+
+      tickParticles();
+
+      const startVisible = !document.getElementById('startScreen').classList.contains('hidden');
+      if (!startVisible && !state.paused && !state.gameOver && !state.isAnimating && state.pace === 'timed') {
+        state.turnRemaining -= dt;
+        const total = getCurrentTurnDuration();
+        const pct = Math.max(0, (state.turnRemaining / total) * 100);
+        document.getElementById('turnTimerBar').style.width = `${pct}%`;
+        document.getElementById('turnTimerLabel').textContent = `${Math.max(0, state.turnRemaining / 1000).toFixed(1)}s`;
+
+        if (state.turnRemaining <= 0) {
+          state.turnRemaining = total;
+          setFeedback('⏱ Zeit abgelaufen! Llega una nueva oleada.', 'text-indigo-400');
+          if (state.gameMode === 'arcade') {
+            dropArcadeBlock();
+          } else {
+            pushBlocksWaveFromBottom();
+          }
+        }
+      }
+
+      requestAnimationFrame(mainAnimationLoop);
+    }
+
+    /**
+     * ============================================================================
+     * 12. PANTALLA DE INICIO, TEMAS, PAUSA, GLOSARIO Y GAME OVER
+     * ============================================================================
+     */
+    function selectStartOption(key, value) {
+      state[key] = value;
+
+      // Actualizar estilos visuales de botones en startScreen
+      if (key === 'gameMode') {
+        document.getElementById('cfgModeArcade').className =
+          value === 'arcade'
+            ? 'p-3 rounded-2xl border-2 border-amber-400 bg-amber-400/15 text-left transition'
+            : 'p-3 rounded-2xl border-2 border-slate-700/50 hover:border-slate-500 text-left transition';
+        document.getElementById('cfgModeBlocks').className =
+          value === 'blocks'
+            ? 'p-3 rounded-2xl border-2 border-cyan-400 bg-cyan-400/15 text-left transition'
+            : 'p-3 rounded-2xl border-2 border-slate-700/50 hover:border-slate-500 text-left transition';
+      }
+
+      if (key === 'level') {
+        ['A', 'B', 'ALL'].forEach(lv => {
+          const btn = document.getElementById(`cfgLevel${lv}`);
+          btn.className =
+            value === lv
+              ? 'p-2.5 rounded-2xl border-2 border-amber-400 bg-amber-400/15 text-center transition'
+              : 'p-2.5 rounded-2xl border-2 border-slate-700/50 hover:border-slate-500 text-center transition';
+        });
+      }
+
+      if (key === 'pace') {
+        document.getElementById('cfgPaceTimed').className =
+          value === 'timed'
+            ? 'p-2.5 rounded-2xl border-2 border-indigo-400 bg-indigo-500/15 text-center transition'
+            : 'p-2.5 rounded-2xl border-2 border-slate-700/50 hover:border-slate-500 text-center transition';
+        document.getElementById('cfgPaceZen').className =
+          value === 'zen'
+            ? 'p-2.5 rounded-2xl border-2 border-emerald-400 bg-emerald-500/15 text-center transition'
+            : 'p-2.5 rounded-2xl border-2 border-slate-700/50 hover:border-slate-500 text-center transition';
+      }
+    }
+
+    function applyTheme(themeName) {
+      state.theme = themeName;
+      savedRecords.theme = themeName;
+      persistRecords();
+      document.documentElement.setAttribute('data-theme', themeName);
+
+      const isDark = themeName === 'dark';
+      document.getElementById('hudThemeIcon').textContent = isDark ? '☀️' : '🌙';
+      document.getElementById('startThemeIcon').textContent = isDark ? '☀️' : '🌙';
+      document.getElementById('startThemeLabel').textContent = isDark ? 'Modo Estudio' : 'Modo Neón';
+    }
+
+    function toggleTheme() {
+      applyTheme(state.theme === 'dark' ? 'light' : 'dark');
+    }
+
+    function toggleSound() {
+      state.soundOn = !state.soundOn;
+      document.getElementById('hudSoundIcon').textContent = state.soundOn ? '🔊' : '🔇';
+      document.getElementById('cfgAudioIcon').textContent = state.soundOn ? '🔊' : '🔇';
+      document.getElementById('cfgAudioText').textContent = state.soundOn
+        ? 'Efectos + Voz alemana (de-DE) Activos'
+        : 'Audio Silenciado';
+    }
+
+    function togglePause() {
+      if (state.gameOver) return;
+      state.paused = !state.paused;
+      const modal = document.getElementById('pauseModal');
+      if (state.paused) {
+        modal.classList.remove('hidden');
+      } else {
+        modal.classList.add('hidden');
+        state.lastFrameTime = performance.now();
+        document.getElementById('clueInput').focus();
+      }
+    }
+
+    function returnToMenu() {
+      state.paused = true;
+      document.getElementById('pauseModal').classList.add('hidden');
+      document.getElementById('gameOverModal').classList.add('hidden');
+      document.getElementById('startBestArcade').textContent = savedRecords.bestArcade.toLocaleString('de-DE');
+      document.getElementById('startBestBlocks').textContent = savedRecords.bestBlocks.toLocaleString('de-DE');
+      document.getElementById('startScreen').classList.remove('hidden');
+    }
+
+    function startNewSession() {
+      document.getElementById('startScreen').classList.add('hidden');
+      document.getElementById('pauseModal').classList.add('hidden');
+      document.getElementById('gameOverModal').classList.add('hidden');
+      document.getElementById('smartHintBox').classList.add('hidden');
+
+      state.paused = false;
+      state.gameOver = false;
+      state.isAnimating = false;
+      state.score = 0;
+      state.combo = 1;
+      state.maxCombo = 1;
+      state.clearedCount = 0;
+      state.speedLevel = 1;
+      state.turnRemaining = BASE_TURN_MS;
+      state.lastFrameTime = performance.now();
+      state.vocabLog.clear();
+
+      // Actualizar etiquetas del HUD
+      document.getElementById('hudModePill').textContent = state.gameMode.toUpperCase();
+      document.getElementById('hudLevelPill').textContent =
+        state.level === 'A' ? 'A1–A2' : state.level === 'B' ? 'B1–B2' : 'A1–B2';
+
+      const timerWrap = document.getElementById('turnTimerWrapper');
+      if (state.pace === 'timed') {
+        timerWrap.classList.remove('hidden');
+      } else {
+        timerWrap.classList.add('hidden');
+      }
+
+      // Resetear Radar
+      document.getElementById('radarBadge').textContent = 'Listo';
+      document.getElementById('radarContent').innerHTML = `
+        <div class="text-[var(--text-secondary)] leading-relaxed">
+          Escribe una asociación en alemán para analizar la relación lingüística (<em>Kompositum</em>, sinónimo, antónimo o campo semántico).
+        </div>
+      `;
+
+      // Configurar tablero según modo
+      const arcadeEl = document.getElementById('arcadeContainer');
+      const blocksEl = document.getElementById('blocksContainer');
+
+      if (state.gameMode === 'arcade') {
+        arcadeEl.classList.remove('hidden');
+        blocksEl.classList.add('hidden');
+        document.getElementById('boardHeaderLeft').textContent = '⚠ Gefahrenlinie • Máximo 10 bloques';
+        state.stack = [];
+        for (let i = 0; i < ARCADE_INIT_STACK; i++) {
+          state.stack.push(createArcadeBlock(false));
+        }
+        pickNewArcadeTarget();
+        renderArcadeBoard(false, false);
+        setFeedback('Lleva el bloque <span class="text-amber-400">➔ ZIEL</span> al Top 1 o 2 con una asociación.', 'text-[var(--text-secondary)]');
+      } else {
+        arcadeEl.classList.add('hidden');
+        blocksEl.classList.remove('hidden');
+        document.getElementById('boardHeaderLeft').textContent = '🧱 Blocks • Despeja grupos de color conectados';
+        initBlocksGrid();
+        renderBlocksGrid();
+        setFeedback('Escribe una palabra asociada a cualquiera de los bloques con texto.', 'text-[var(--text-secondary)]');
+      }
+
+      updateDashboardHUD();
+      const input = document.getElementById('clueInput');
+      input.value = '';
+      input.focus();
+    }
+
+    function endGame() {
+      state.gameOver = true;
+      SoundEngine.over();
+      checkAndSaveHighScore();
+
+      document.getElementById('endScore').textContent = state.score.toLocaleString('de-DE');
+      document.getElementById('endCleared').textContent = state.clearedCount;
+      document.getElementById('endMaxCombo').textContent = `x${state.maxCombo}`;
+      document.getElementById('gameOverModal').classList.remove('hidden');
+    }
+
+    /**
+     * ============================================================================
+     * 13. CUADERNO DE VOCABULARIO (GLOSARIO + EXPORTACIÓN + TTS)
+     * ============================================================================
+     */
+    let wasPausedBeforeGlossary = false;
+
+    function openGlossaryModal() {
+      wasPausedBeforeGlossary = state.paused;
+      state.paused = true;
+      renderGlossaryList('ALL');
+      document.getElementById('glossaryModal').classList.remove('hidden');
+    }
+
+    function closeGlossaryModal() {
+      document.getElementById('glossaryModal').classList.add('hidden');
+      if (!state.gameOver && !wasPausedBeforeGlossary && document.getElementById('startScreen').classList.contains('hidden')) {
+        state.paused = false;
+        state.lastFrameTime = performance.now();
+        document.getElementById('clueInput').focus();
+      }
+    }
+
+    function renderGlossaryList(filter = 'ALL') {
+      ['ALL', 'HIT', 'MISS'].forEach(f => {
+        const btn = document.getElementById(`glossFilter${f === 'ALL' ? 'All' : f === 'HIT' ? 'Hit' : 'Miss'}`);
+        btn.className =
+          f === filter
+            ? 'px-3 py-1.5 rounded-xl bg-amber-400 text-slate-950 font-extrabold'
+            : 'px-3 py-1.5 rounded-xl bg-slate-800/70 text-slate-300 font-bold';
+      });
+
+      const entries = Array.from(state.vocabLog.values()).filter(item => {
+        if (filter === 'ALL') return true;
+        if (filter === 'HIT') return item.status === 'HIT';
+        return item.status !== 'HIT';
+      });
+
+      const container = document.getElementById('glossaryItemsContainer');
+      if (entries.length === 0) {
+        container.innerHTML = `<div class="text-xs text-center text-[var(--text-secondary)] py-8">No hay palabras registradas en esta categoría todavía.</div>`;
+        return;
+      }
+
+      container.innerHTML = entries
+        .map(item => {
+          const statusTag =
+            item.status === 'HIT'
+              ? `<span class="px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 text-[10px] font-bold">✅ "${item.clue}"</span>`
+              : `<span class="px-2 py-0.5 rounded bg-slate-800 text-slate-400 text-[10px] font-bold">En tablero</span>`;
+
+          return `
+            <div class="flex items-center justify-between gap-2 p-2.5 rounded-2xl bg-slate-950/35 border border-[var(--border-color)] text-xs">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <button onclick="speakGerman('${item.word.replace(/'/g, "\\'")}', 0.95)" class="w-8 h-8 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/30 text-cyan-300 flex items-center justify-center shrink-0 transition" title="Escuchar pronunciación">
+                  🔊
+                </button>
+                <div class="truncate">
+                  <div class="font-extrabold text-sm">${item.word} <span class="text-[10px] font-bold opacity-60">[${item.level === 'A' ? 'A1-A2' : 'B1-B2'}]</span></div>
+                  <div class="text-[var(--text-secondary)]">${item.es} • <span class="opacity-75">${item.field}</span></div>
+                </div>
+              </div>
+              <div class="shrink-0">${statusTag}</div>
+            </div>
+          `;
+        })
+        .join('');
+    }
+
+    function buildGlossaryPlainText() {
+      const lines = ['=== SEMANTRIS DEUTSCH — VOKABELHEFT ===', ''];
+      state.vocabLog.forEach(item => {
+        const mark = item.status === 'HIT' ? `[✓ Pista: ${item.clue}]` : '[Pendiente]';
+        lines.push(`${item.word} — ${item.es} (${item.field}) ${mark}`);
+      });
+      return lines.join('\n');
+    }
+
+    function copyGlossaryToClipboard() {
+      const text = buildGlossaryPlainText();
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+
+      const toast = document.getElementById('copyToast');
+      toast.classList.remove('hidden');
+      setTimeout(() => toast.classList.add('hidden'), 2200);
+    }
+
+    function downloadGlossaryTxt() {
+      const text = buildGlossaryPlainText();
+      const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'Semantris-Deutsch-Vokabelheft.txt';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    // Inicialización al cargar la página
+    window.onload = function () {
+      applyTheme(savedRecords.theme || 'dark');
+      document.getElementById('startBestArcade').textContent = savedRecords.bestArcade.toLocaleString('de-DE');
+      document.getElementById('startBestBlocks').textContent = savedRecords.bestBlocks.toLocaleString('de-DE');
+      requestAnimationFrame(mainAnimationLoop);
+    };
+  </script>
+</body>
+</html>
